@@ -22,6 +22,7 @@ jobs:
         run: |
           for file in docs/assets/*.js; do node --check "$file"; done
           python scripts/build_site.py --check
+          python -m py_compile scripts/collection_log_static.py scripts/refresh_collection_log.py scripts/refresh_collection_value_history.py
           node scripts/build_site_summary.js --check
           node scripts/test_lightweight_data.js
           node scripts/test_clean_routes.js
