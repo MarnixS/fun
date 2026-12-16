@@ -444,6 +444,7 @@ async function buildDocument(previous) {
       recentPlayers,
       bossKcPlayers,
       derivedRecentItems: derivedRecent.length,
+      ...staticData.diagnostics,
       refreshedAt: fetchedAt,
     },
   };
