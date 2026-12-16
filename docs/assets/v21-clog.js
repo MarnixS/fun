@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const U=window.UGV21,C=window.UGV21Charts;if(!U||!C||document.body.dataset.page!=='gim')return;
-const {PLAYERS,ALL_KEYS,$,$,fmt,nice,loadClog,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker}=U,{drawBars,drawPie,drawLine}=C;
+const {PLAYERS,ALL_KEYS,$,$$,fmt,nice,loadClog,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker}=U,{drawBars,drawPie,drawLine}=C;
 let doc=null,model=null,page=0,prices=window.UGPrices.peek(),selected=loadMemberSelection(),valueHistory=null,valueHistoryRequest=null;
 const rules=new Map(PLAYERS.map(p=>[p.key,'any'])),bounds={minOwners:'',maxOwners:'',minCopies:'',maxCopies:''};
 function applyCardLink(){
