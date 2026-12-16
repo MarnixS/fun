@@ -131,7 +131,7 @@ def special_price(item_id, get):
 
 
 def value_snapshot(counts, price_getter, timestamp, source, price_timestamp=None):
-    by_player, priced_ids, unpriced_ids = {}, set(), set()
+    exact_by_player, priced_ids, unpriced_ids = {}, set(), set()
     for key in PLAYERS:
         total = 0.0
         for item_id, count in counts.get(key, {}).items():
@@ -143,11 +143,17 @@ def value_snapshot(counts, price_getter, timestamp, source, price_timestamp=None
                 priced_ids.add(item_id)
             else:
                 unpriced_ids.add(item_id)
-        by_player[key] = round(total)
+        exact_by_player[key] = total
+    by_player = {key: round(value) for key, value in exact_by_player.items()}
+    rounded_total = round(sum(exact_by_player.values()))
+    delta = rounded_total - sum(by_player.values())
+    if delta and by_player:
+        anchor = max(by_player, key=lambda key: exact_by_player[key])
+        by_player[anchor] += delta
     return {
         "timestamp": int(timestamp),
         "date": datetime.fromtimestamp(timestamp / 1000, timezone.utc).date().isoformat(),
-        "total": sum(by_player.values()),
+        "total": rounded_total,
         "byPlayer": by_player,
         "pricedUnique": len(priced_ids),
         "unpricedUnique": len(unpriced_ids),
