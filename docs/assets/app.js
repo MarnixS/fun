@@ -112,7 +112,7 @@ async function refreshSharedWom(){
   progress.step('snapshot','running','Loading the saved group stats and history.');
   const doc=await window.UGSharedData.read(receipt);progress.step('snapshot','done','Shared group snapshot loaded.');
   progress.step('apply','running','Applying stats, charts and Chronicle updates to the website.');
-  applyWomDoc(doc);const cached=await persistWomDoc(doc);
+  state.mastSummary=null;applyWomDoc(doc);const cached=await persistWomDoc(doc);
   const newLevels=Math.max(0,PLAYERS.reduce((n,p)=>n+derivedLevelEvents(p).length,0)-beforeLevels),newer=results.reduce((n,r)=>n+(r.newerSnapshots||0),0);
   const parts=[`WOM data received for ${results.length}/5 members`,`${newer} newer snapshot${newer===1?'':'s'}`,`${newLevels} new level event${newLevels===1?'':'s'} added to Chronicle`,'saved for everyone'];
   if(failed.length)parts.push(`saved data retained for ${failed.join(', ')}`);
@@ -524,7 +524,7 @@ async function renderPage(){
  window.dispatchEvent(new CustomEvent('ug:page-rendered'))
 }
 window.addEventListener('ug:members-changed',()=>renderPage());
-window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{if(key===WKEY&&doc?.profiles){applyWomDoc(doc);renderPage();if(!state.fullTemple)await loadTempleSaved()}else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true;renderPage();if(!state.fullWom)await loadWomSaved()}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
+window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{state.mastSummary=null;if(key===WKEY&&doc?.profiles){applyWomDoc(doc);renderPage();if(!state.fullTemple)await loadTempleSaved()}else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true;renderPage();if(!state.fullWom)await loadWomSaved()}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
 async function init(){
  ensureSixMast();
  bindCommon();
