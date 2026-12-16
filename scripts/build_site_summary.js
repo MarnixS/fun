@@ -130,9 +130,11 @@ function buildSummary(wom,temple,prices){
     }
   };
 }
-const root=path.resolve(__dirname,'..'),data=path.join(root,'docs','data'),out=path.join(data,'site-summary.json');
-const read=name=>JSON.parse(fs.readFileSync(path.join(data,name),'utf8'));
-const summary=buildSummary(read('wom-cache.json'),read('temple-clog.json'),read('ge-prices.json')),text=JSON.stringify(summary)+'\n';
-if(process.argv.includes('--check')){if(!fs.existsSync(out)||fs.readFileSync(out,'utf8')!==text){console.error('Run node scripts/build_site_summary.js');process.exit(1)}console.log('Lightweight site summary is current:',Buffer.byteLength(text),'bytes');}
-else{fs.writeFileSync(out,text);console.log('Saved lightweight site summary:',Buffer.byteLength(text),'bytes');}
+if(require.main===module){
+ const root=path.resolve(__dirname,'..'),data=path.join(root,'docs','data'),out=path.join(data,'site-summary.json');
+ const read=name=>JSON.parse(fs.readFileSync(path.join(data,name),'utf8'));
+ const summary=buildSummary(read('wom-cache.json'),read('temple-clog.json'),read('ge-prices.json')),text=JSON.stringify(summary)+'\n';
+ if(process.argv.includes('--check')){if(!fs.existsSync(out)||fs.readFileSync(out,'utf8')!==text){console.error('Run node scripts/build_site_summary.js');process.exit(1)}console.log('Lightweight site summary is current:',Buffer.byteLength(text),'bytes');}
+ else{fs.writeFileSync(out,text);console.log('Saved lightweight site summary:',Buffer.byteLength(text),'bytes');}
+}
 module.exports={buildSummary};
