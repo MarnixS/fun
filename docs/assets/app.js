@@ -160,7 +160,7 @@ function bindCommon(){$$('[data-reload-temple]').forEach(b=>{b.textContent='Rest
 let mastPrices=null;
 async function loadMastPrices(){mastPrices=await window.UGPrices.load();renderPriceFreshness();return mastPrices}
 function mastItemPrice(id){return window.UGPrices.price(id)}
-function renderPriceFreshness(){const s=window.UGPrices.status();$$('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x);if(stamp){stamp.textContent=s.available?dateTime(s.checkedAt):(s.stale?'unavailable':'loading…');if(dot)dot.className='dot '+(s.available&&!s.stale?'ok':s.stale?'bad':'')}else x.textContent=!s.available?(s.stale?'GE prices · unavailable':'GE prices · loading…'):(s.stale?'Stale GE prices · ':'GE prices · ')+(s.sourceLatestAt?'latest quote '+dateTime(s.sourceLatestAt):'source date unavailable');x.title=s.available?`Shared Wiki price snapshot. Last refresh ${dateTime(s.checkedAt)}. Automatic refresh at most once every 12 hours. ${s.sourceLatestAt?'Latest quote '+dateTime(s.sourceLatestAt)+'. Individual item quote times vary.':'Item quote source date unavailable.'}`:'Shared Wiki price snapshot, refreshed automatically at most once every 12 hours.';x.dataset.stale=String(s.stale)})}
+function renderPriceFreshness(){const live=window.UGPrices.status(),saved=state.mastSummary?.mast?.ge||{},checkedAt=live.available?live.checkedAt:+saved.checkedAt||0,sourceLatestAt=live.available?live.sourceLatestAt:+saved.sourceLatestAt||0,available=live.available||checkedAt>0,stale=available&&Date.now()-checkedAt>=12*60*60*1000;$('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x);if(stamp){stamp.textContent=available?dateTime(checkedAt):'unavailable';if(dot)dot.className='dot '+(available&&!stale?'ok':stale?'bad':'')}else x.textContent=!available?'GE prices · unavailable':(stale?'Stale GE prices · ':'GE prices · ')+(sourceLatestAt?'latest quote '+dateTime(sourceLatestAt):'source date unavailable');x.title=available?`Shared Wiki price snapshot. Last refresh ${dateTime(checkedAt)}. Automatic refresh at most once every 12 hours. ${sourceLatestAt?'Latest quote '+dateTime(sourceLatestAt)+'. Individual item quote times vary.':'Item quote source date unavailable.'}`:'Shared Wiki price snapshot, refreshed automatically at most once every 12 hours.';x.dataset.stale=String(stale)})}
 window.addEventListener('ug:prices-updated',()=>{renderPriceFreshness();if(state.fullTemple)renderLatestItem();else renderMastSummary();if(document.body.dataset.page==='chronicle')renderChronicle()});
 function mastMoney(n){if(!Number.isFinite(+n)||+n<=0)return'—';n=+n;return n>=1e9?(n/1e9).toFixed(2)+'b':n>=1e6?(n/1e6).toFixed(2)+'m':n>=1e3?(n/1e3).toFixed(2)+'k':fmt(n)}
 function renderSummaryPriceFreshness(summary){
@@ -207,6 +207,14 @@ function renderWeeklyLeader(){
 }
 async function renderMastValue(){
  const slots=$$('[data-mast-value]');if(!slots.length)return;
+ const saved=state.mastSummary?.mast?.collectionValue;
+ if(saved?.total>0){
+  const vals=(saved.byPlayer||[]).map(v=>{const p=playerByKey(v.key);return{...v,name:p?.name||v.key,color:p?.color||'#8b887f'}}).filter(v=>v.value>0),total=+saved.total||vals.reduce((n,v)=>n+(+v.value||0),0);
+  let cursor=0;const stops=[];for(const v of vals){const start=cursor,end=cursor+v.value/total*100;stops.push(`${v.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`);cursor=end}
+  const description=vals.map(v=>`${v.name}: ${mastMoney(v.value)} gp (${(100*v.value/total).toFixed(1)}%)`).join('; ');
+  slots.forEach(x=>{x.innerHTML=`<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><div class="mast-value-amount"><div class="mast-value-pie" style="background:conic-gradient(${stops.join(',')})" role="img" title="${esc(description)}" aria-label="${esc('Logged item value contribution: '+description)}"><i></i></div><b title="${fmt(Math.round(total))} gp">${mastMoney(total)} gp</b></div><div class="mast-value-legend" aria-label="Player colours">${PLAYERS.map(p=>`<span><i style="background:${p.color}"></i><span>${esc(p.name)}</span></span>`).join('')}</div></div>`});
+  return
+ }
  slots.forEach(x=>{x.className='mast-stat mast-stat-value';x.innerHTML='<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><b>—</b><small>Loading GE value…</small></div>'});
  const prices=await loadMastPrices();if(!prices){slots.forEach(x=>x.innerHTML='<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><b>—</b><small>GE prices unavailable</small></div>');return}
  const m=collectionModel(true),vals=m.keys.map(k=>{const p=PLAYERS.find(x=>x.key===k),value=m.rows.reduce((n,row)=>n+mastItemPrice(row.id)*(row.counts[k]||0),0);return{key:k,name:p?.name||k,color:p?.color||'#8b887f',value}}).filter(x=>x.value>0),total=vals.reduce((n,x)=>n+x.value,0);
@@ -214,7 +222,6 @@ async function renderMastValue(){
  let cursor=0;const stops=[];for(const v of vals){const start=cursor,end=cursor+v.value/total*100;stops.push(`${v.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`);cursor=end}
  const description=vals.map(v=>`${v.name}: ${mastMoney(v.value)} gp (${(100*v.value/total).toFixed(1)}%)`).join('; ');
  slots.forEach(x=>{x.innerHTML=`<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><div class="mast-value-amount"><div class="mast-value-pie" style="background:conic-gradient(${stops.join(',')})" role="img" title="${esc(description)}" aria-label="${esc('Logged item value contribution: '+description)}"><i></i></div><b title="${fmt(Math.round(total))} gp">${mastMoney(total)} gp</b></div><div class="mast-value-legend" aria-label="Player colours">${PLAYERS.map(p=>`<span><i style="background:${p.color}"></i><span>${esc(p.name)}</span></span>`).join('')}</div></div>`});
-
 }
 function latestRecordedLevel(){
  const events=PLAYERS.flatMap(derivedLevelEvents).filter(x=>x?.date>0&&x?.type==='level');
@@ -223,37 +230,30 @@ function latestRecordedLevel(){
  return events[0]
 }
 function renderLatestItem(){
- const dr=chronicleDropEvents().filter(e=>e.date>0).sort(window.UGHistory.compareEvents)[0],dp=dr?playerByKey(dr.key):null;
- $$('[data-mast-drop]').forEach(x=>x.innerHTML=dr?chronicleEventLink(dr):'No recent item activity');
+ const saved=state.mastSummary?.mast?.latestItem;
+ const dr=saved?{...saved,itemId:saved.id}:chronicleDropEvents().filter(e=>e.date>0).sort(window.UGHistory.compareEvents)[0],dp=dr?playerByKey(dr.key):null;
+ $$('[data-mast-drop]').forEach(x=>x.innerHTML=dr?window.UGV21.itemLink(dr.itemId,dr.repeatDrop&&dr.currentCount>1?`${dr.name} · #${fmt(dr.currentCount)}`:dr.name):'No recent item activity');
  $$('[data-mast-drop-sub]').forEach(x=>x.textContent=dr?`${dateOnly(dr.date)} · ${dr.player||'Group'}`:'No qualifying item events');
  $$('[data-mast-drop-avatar]').forEach(x=>{if(dp?.portrait){x.dataset.modernSrc=dp.portrait;x.src=portraitFor(dp);x.alt=dp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-drop-icon]').forEach(x=>{if(dr){x.src=`https://static.runelite.net/cache/item/icon/${dr.itemId}.png`;x.hidden=false}else x.hidden=true});
 }
 function renderMast(){
  ensureSixMast();
- const gs=collectionModel(true),cov=templeCoverage(),totalXp=PLAYERS.reduce((n,p)=>n+(+overall(p.key).experience||0),0),totalLevel=PLAYERS.reduce((n,p)=>n+(+overall(p.key).level||0),0);
- const categories=window.UGClogBetaModel?.build?.(state.temple,PLAYERS)?.categories||[],obtained=new Set(gs.union.map(row=>row.id));
- const completed=categories.filter(category=>category.ids.length&&category.ids.every(id=>obtained.has(id))).length;
+ const summary=state.mastSummary?.mast,gs=summary?.groupLog||collectionModel(true),cov=summary?.groupLog||templeCoverage(),totalXp=summary?.totalXp??PLAYERS.reduce((n,p)=>n+(+overall(p.key).experience||0),0),totalLevel=summary?.totalLevel??PLAYERS.reduce((n,p)=>n+(+overall(p.key).level||0),0);
+ let completed=summary?.groupLog?.completed,totalCategories=summary?.groupLog?.totalCategories;
+ if(completed==null||totalCategories==null){const categories=window.UGClogBetaModel?.build?.(state.temple,PLAYERS)?.categories||[],obtained=new Set(gs.union?.map?.(row=>row.id)||[]);completed=categories.filter(category=>category.ids.length&&category.ids.every(id=>obtained.has(id))).length;totalCategories=categories.length}
  $$('[data-mast-log]').forEach(x=>x.textContent=gs.known?`${fmt(gs.got)} / ${fmt(gs.known)}`:'—');
- $$('[data-mast-log-sub]').forEach(x=>{x.textContent=categories.length?`${cov.synced?fmt(completed):'—'} / ${fmt(categories.length)} collections green logged`:'Collection completion unavailable';x.title='A collection is green logged when the group has obtained every item in that category.'+(cov.unsynced.length?' No saved log for '+cov.unsynced.join(', ')+'.':'')});
+ $$('[data-mast-log-sub]').forEach(x=>{x.textContent=totalCategories?`${cov.synced?fmt(completed):'—'} / ${fmt(totalCategories)} collections green logged`:'Collection completion unavailable';x.title='A collection is green logged when the group has obtained every item in that category.'+(cov.unsynced?.length?' No saved log for '+cov.unsynced.join(', ')+'.':'')});
  $$('[data-mast-xp]').forEach(x=>{x.textContent=totalXp?`${fmt(totalXp)} XP`:'—';x.title=`${fmt(totalXp)} XP across all five accounts`});
  $$('[data-mast-xp-exact]').forEach(x=>x.textContent=`${fmt(totalLevel)} total levels across all five accounts`);
  renderLatestItem();
- const lv=latestRecordedLevel(),lp=lv?playerByKey(lv.key):null;
+ const lv=summary?.latestLevel||latestRecordedLevel(),lp=lv?playerByKey(lv.key):null;
  $$('[data-mast-level]').forEach(x=>x.textContent=lv?`${fmt(lv.level)} ${nice(lv.metric)}`:'No recorded level yet');
  $$('[data-mast-level-sub]').forEach(x=>x.textContent=lv?`${dateOnly(lv.date)} · ${lv.player}`:'No saved level history');
  $$('[data-mast-level-icon]').forEach(x=>{if(lv&&lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
- $$('[data-mast-level-skill-icon]').forEach(x=>{
-  const src=lv?window.UGV21.skillIconUrl?.(lv.metric):'';
-  if(!src){x.onload=x.onerror=null;x.hidden=true;x.removeAttribute('src');x.alt='';return}
-  let retried=false;
-  x.onload=()=>{x.hidden=false};
-  x.onerror=()=>{if(!retried){retried=true;x.src=src+(src.includes('?')?'&':'?')+'retry=1'}else x.hidden=true};
-  x.alt=nice(lv.metric);x.hidden=false;x.src=src;
- });
- renderWeeklyLeader();renderMastValue()
+ $$('[data-mast-level-skill-icon]').forEach(x=>{const src=lv?window.UGV21.skillIconUrl?.(lv.metric):'';if(!src){x.onload=x.onerror=null;x.hidden=true;x.removeAttribute('src');x.alt='';return}let retried=false;x.onload=()=>{x.hidden=false};x.onerror=()=>{if(!retried){retried=true;x.src=src+(src.includes('?')?'&':'?')+'retry=1'}else x.hidden=true};x.alt=nice(lv.metric);x.hidden=false;x.src=src});
+ renderWeeklyLeader();renderMastValue();renderPriceFreshness()
 }
-
 function cardFor(p,side=false){const o=overall(p.key),ehp=currentComputed(p.key,'ehp'),ehb=currentComputed(p.key,'ehb'),raid=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert'].reduce((n,b)=>n+(currentBoss(p.key,b)||0),0),synced=syncedKeys().includes(p.key);if(side)return `<article class="side-card" style="--pc:${p.color}"><img src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="side-rule">${p.role} · ${synced?'WOM + Temple':'WOM; Collection Log unavailable'}</div><div class="side-stats"><div><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div><span>${window.UGV21.summaryMetric('EHP')} / ${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehp)} / ${fmt1(ehb)}</b></div></div><span class="side-badge">${synced?'Collection Log included in current group totals':'Collection Log unknown, not counted as zero'}</span></div></article>`;return `<article class="player-card" data-player-key="${p.key}" style="--pc:${p.color}"><div class="player-card-head"><img class="player-portrait" src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="player-role">${p.role}</div></div></div><div class="stat-grid"><div class="stat-box"><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHP')}</span><b>${fmt1(ehp)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehb)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Raid KC')}</span><b>${fmt(raid)}</b></div></div></article>`}
 function renderOverview(){const ps=selectedPlayers(),pc=$('#playerCards');if(pc)pc.innerHTML=ps.map(p=>cardFor(p)).join('');renderStanding();renderGainCards()}
 function renderStanding(){const t=$('#standingTable');if(!t)return;const ps=selectedPlayers(),metrics=[['Total level',p=>+overall(p.key).level||0],['Total XP',p=>+overall(p.key).experience||0],['EHP',p=>currentComputed(p.key,'ehp')],['EHB',p=>currentComputed(p.key,'ehb')],['99s',p=>Object.entries(snapData(p.key)?.skills||{}).filter(([k,v])=>k!=='overall'&&+v.level>=99).length]];let h='<thead><tr><th>Metric</th>'+ps.map(p=>`<th>${p.name}</th>`).join('')+'</tr></thead><tbody>';for(const [label,fn] of metrics){const vals=ps.map(fn),r=rankValues(vals);h+=`<tr><td>${window.UGV21.summaryMetric(label)}</td>${vals.map((v,i)=>rankCell(label.includes('XP')?compact(v):label.includes('E')?fmt1(v):fmt(v),r[i])).join('')}</tr>`}t.innerHTML=h+'</tbody>'}
