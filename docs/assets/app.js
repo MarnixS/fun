@@ -508,7 +508,7 @@ function renderActivityEras(){
 }
 function renderHistory(){const host=$('#historyCoverage');if(host)host.innerHTML=selectedPlayers().map(p=>{const arr=snapshotsFor(p.key);return `<div class="kpi ${p.core?'':'side-kpi'}"><span>${p.name}</span><b>${arr.length?fmt(arr.length)+' checkpoints':'—'}</b><small>${arr.length?`${dateOnly(arr[0].createdAt)} → ${dateOnly(arr.at(-1).createdAt)}`:'no chapters logged yet'}</small></div>`}).join('');const c=$('#historyCta');if(c)c.innerHTML='<a class="btn" href="time-machine.html">Open Time Machine →</a> <a class="btn" href="chronicle.html">Open Chronicle →</a>';renderActivityEras()}
 async function renderPage(){
- try{if(state.fullWom||state.fullTemple)renderMast();else if(!renderMastSummary())renderMast()}catch(e){console.error('Masthead render failed',e)}
+ try{if(state.mastSummary)renderMastSummary();else renderMast()}catch(e){console.error('Masthead render failed',e?.stack||e)}
  try{updateDataStatus()}catch(e){console.error('Data status render failed',e)}
  const pg=document.body.dataset.page;
  try{
