@@ -8,6 +8,8 @@ const {refreshWomPlayer}=require('../lib/refresh-wom');
 const {mergeWom,mergeTemple}=require('../docs/assets/wom-store');
 const wom=JSON.parse(fs.readFileSync('docs/data/wom-cache.json'));
 const temple=JSON.parse(fs.readFileSync('docs/data/temple-clog.json'));
+const prices=JSON.parse(fs.readFileSync('docs/data/ge-prices.json'));
+const summary=JSON.parse(fs.readFileSync('docs/data/site-summary.json'));
 const clone=structuredClone;
 // Test refreshes must remain newer than the repository's evolving saved baseline.
 const testStart=Math.max(...Object.values(wom.profiles).map(p=>Date.parse(p.latestSnapshot.createdAt)))+86400000;
@@ -16,13 +18,13 @@ const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
 function repository(){
  const files=new Map(),blobs=new Map(),commits=new Map(),calls=[];let head='0'.repeat(40),serial=0,failWrites=false;
  function put(source,doc){const content=JSON.stringify(doc),sha=createHash('sha1').update(content).digest('hex');files.set(source,{sha,doc:clone(doc)});blobs.set(sha,content);head=(++serial).toString(16).padStart(40,'0');commits.set(head,new Map([...files].map(([k,v])=>[k,clone(v.doc)])));}
- put('wom',wom);put('temple',temple);
+ put('wom',wom);put('temple',temple);put('prices',prices);put('summary',summary);
  async function request(url,options={}){
   const parsed=new URL(url),method=options.method||'GET';calls.push({path:parsed.pathname,method});
   if(parsed.pathname.endsWith('/git/ref/heads/main'))return json({object:{sha:head}});
   if(parsed.pathname.includes('/git/blobs/'))return new Response(blobs.get(parsed.pathname.split('/').at(-1)));
-  const source=parsed.pathname.endsWith('/wom-cache.json')?'wom':parsed.pathname.endsWith('/temple-clog.json')?'temple':null;
-  assert(source,'only the two fixed snapshot files may be accessed');const file=files.get(source);
+  const source=parsed.pathname.endsWith('/wom-cache.json')?'wom':parsed.pathname.endsWith('/temple-clog.json')?'temple':parsed.pathname.endsWith('/ge-prices.json')?'prices':parsed.pathname.endsWith('/site-summary.json')?'summary':null;
+  assert(source,'only the fixed saved data files may be accessed');const file=files.get(source);
   if(method==='GET')return json({sha:file.sha,encoding:'none',content:''});
   assert.equal(method,'PUT');const body=JSON.parse(options.body);
   if(failWrites)return json({error:'unavailable'},503);
@@ -53,6 +55,7 @@ async function backendTests(){
  assert.equal(otherVisitor.revision,first.value.revision,'another process reads the committed baseline');
  assert.equal(repo.commits.get(otherVisitor.revision).get('wom').profiles.dikste.latestSnapshot.data.skills.overall.experience,wom.profiles.dikste.latestSnapshot.data.skills.overall.experience+100);
  assert(repo.calls.some(c=>c.path.includes('/git/blobs/')),'large WOM file uses GitHub raw blob read');
+ assert(repo.files.get('summary').doc.generatedAt>=repo.files.get('wom').doc.fetchedAt,'manual WOM saves refresh the lightweight summary');
  const before=clone(repo.files.get('wom').doc);
  assert.equal((await call(handler,{method:'POST',body:{source:'temple'},source:'temple'})).status,200);
  assert.deepEqual(repo.files.get('wom').doc,before,'Temple updates cannot change WOM');
