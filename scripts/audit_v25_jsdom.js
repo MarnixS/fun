@@ -35,7 +35,7 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
   const receipt=source=>{const revision=(++backend.serial).toString(16).padStart(40,'0');backend.revisions.set(revision,structuredClone(backend[source]));return {source,revision,saved:true,diagnostics:backend[source].refreshDiagnostics||{}}};
   const errors = [];
   const virtualConsole = new VirtualConsole();
-  virtualConsole.on('jsdomError', (error) => errors.push(error.message));
+  virtualConsole.on('jsdomError', (error) => errors.push(error.stack || error.message));
   virtualConsole.on('error', (error) => errors.push(String(error)));
   const dom = await JSDOM.fromURL(BASE + path, {
     // jsdom has no IndexedDB; allow the legacy fallback to hold full history.
