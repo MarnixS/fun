@@ -19,17 +19,19 @@ jobs:
           fetch-depth: 0
       - name: Refresh Collection Log via Temple for all five members
         run: python scripts/refresh_collection_log.py
+      - name: Rebuild lightweight site summary
+        run: node scripts/build_site_summary.js
       - name: Commit saved Collection Log when changed
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- docs/data/temple-clog.json)" ]; then
+          if [ -z "$(git status --porcelain -- docs/data/temple-clog.json docs/data/site-summary.json)" ]; then
             echo 'No saved Collection Log change to commit.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/data/temple-clog.json
+          git add docs/data/temple-clog.json docs/data/site-summary.json
           git commit -m 'Refresh United Gimps saved Collection Log'
           git fetch origin main
           git rebase origin/main
