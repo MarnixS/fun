@@ -12,7 +12,7 @@ function render(){
  }
 }
 window.addEventListener('ug:page-rendered',render);
-U.onDataUpdate(async e=>{if(![U.WKEY,U.TKEY].includes(e.detail?.key))return;[wom,temple]=await Promise.all([U.loadWom(),U.loadClog()]);render()});
+U.onDataUpdate(async e=>{const key=e.detail?.key,updated=e.detail?.document;if(key===U.WKEY){wom=updated?.profiles?updated:await U.loadWomLite();if(!temple)temple=await U.loadClogLite()}else if(key===U.TKEY){temple=updated?.players?updated:await U.loadClogLite();if(!wom)wom=await U.loadWomLite()}else return;render()});
 async function init(){render();try{const r=await fetch('data/goals.json',{cache:'no-cache',headers:{Accept:'application/json'}});if(!r.ok)throw new Error('Goal HTTP '+r.status);doc=await r.json()}catch(e){failed=true;console.warn('Saved player goals unavailable',e)}[wom,temple]=await Promise.all([U.loadWomLite(),U.loadClogLite()]);render()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
