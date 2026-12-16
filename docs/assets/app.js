@@ -165,29 +165,29 @@ window.addEventListener('ug:prices-updated',()=>{renderPriceFreshness();renderLa
 function mastMoney(n){if(!Number.isFinite(+n)||+n<=0)return'—';n=+n;return n>=1e9?(n/1e9).toFixed(2)+'b':n>=1e6?(n/1e6).toFixed(2)+'m':n>=1e3?(n/1e3).toFixed(2)+'k':fmt(n)}
 function renderSummaryPriceFreshness(summary){
  const g=summary?.mast?.ge||{},checked=+g.checkedAt||0,latest=+g.sourceLatestAt||0,stale=!!checked&&Date.now()-checked>=12*60*60*1000;
- $('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x),label=checked?dateTime(checked):'unavailable';if(stamp){stamp.textContent=label;if(dot)dot.className='dot '+(checked&&!stale?'ok':stale?'bad':'warn')}else x.textContent=checked?(stale?'Stale GE prices · ':'GE prices · ')+(latest?'latest quote '+dateTime(latest):label):'GE prices · unavailable';x.title=checked?`Shared Wiki price snapshot. Last refresh ${dateTime(checked)}.`:'Shared Wiki price snapshot unavailable.';x.dataset.stale=String(stale)})
+ $$('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x),label=checked?dateTime(checked):'unavailable';if(stamp){stamp.textContent=label;if(dot)dot.className='dot '+(checked&&!stale?'ok':stale?'bad':'warn')}else x.textContent=checked?(stale?'Stale GE prices · ':'GE prices · ')+(latest?'latest quote '+dateTime(latest):label):'GE prices · unavailable';x.title=checked?`Shared Wiki price snapshot. Last refresh ${dateTime(checked)}.`:'Shared Wiki price snapshot unavailable.';x.dataset.stale=String(stale)})
 }
 function renderMastSummary(summary=state.mastSummary){
  if(!summary?.mast)return false;ensureSixMast();const m=summary.mast,gl=m.groupLog||{},cv=m.collectionValue||{},li=m.latestItem,ll=m.latestLevel,w=m.weekly||{};
- $('[data-mast-log]').forEach(x=>x.textContent=gl.known?`${fmt(gl.got)} / ${fmt(gl.known)}`:'—');
- $('[data-mast-log-sub]').forEach(x=>{x.textContent=gl.totalCategories?`${gl.synced?fmt(gl.completed):'—'} / ${fmt(gl.totalCategories)} collections green logged`:'Collection completion unavailable';x.title=gl.unsynced?.length?'No saved log for '+gl.unsynced.join(', ')+'.':''});
- $('[data-mast-xp]').forEach(x=>{x.textContent=m.totalXp?`${fmt(m.totalXp)} XP`:'—';x.title=`${fmt(m.totalXp||0)} XP across all five accounts`});
- $('[data-mast-xp-exact]').forEach(x=>x.textContent=`${fmt(m.totalLevel||0)} total levels across all five accounts`);
+ $$('[data-mast-log]').forEach(x=>x.textContent=gl.known?`${fmt(gl.got)} / ${fmt(gl.known)}`:'—');
+ $$('[data-mast-log-sub]').forEach(x=>{x.textContent=gl.totalCategories?`${gl.synced?fmt(gl.completed):'—'} / ${fmt(gl.totalCategories)} collections green logged`:'Collection completion unavailable';x.title=gl.unsynced?.length?'No saved log for '+gl.unsynced.join(', ')+'.':''});
+ $$('[data-mast-xp]').forEach(x=>{x.textContent=m.totalXp?`${fmt(m.totalXp)} XP`:'—';x.title=`${fmt(m.totalXp||0)} XP across all five accounts`});
+ $$('[data-mast-xp-exact]').forEach(x=>x.textContent=`${fmt(m.totalLevel||0)} total levels across all five accounts`);
  const lp=li?playerByKey(li.key):null,itemLabel=li?(li.repeatDrop&&li.currentCount>1?`${li.name} · #${fmt(li.currentCount)}`:li.name):'';
- $('[data-mast-drop]').forEach(x=>x.innerHTML=li?window.UGV21.itemLink(li.id,itemLabel):'No recent item activity');
- $('[data-mast-drop-sub]').forEach(x=>x.textContent=li?`${dateOnly(li.date)} · ${li.player}`:'No qualifying item events');
- $('[data-mast-drop-avatar]').forEach(x=>{if(lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
- $('[data-mast-drop-icon]').forEach(x=>{if(li){x.src=`https://static.runelite.net/cache/item/icon/${li.id}.png`;x.hidden=false}else x.hidden=true});
+ $$('[data-mast-drop]').forEach(x=>x.innerHTML=li?window.UGV21.itemLink(li.id,itemLabel):'No recent item activity');
+ $$('[data-mast-drop-sub]').forEach(x=>x.textContent=li?`${dateOnly(li.date)} · ${li.player}`:'No qualifying item events');
+ $$('[data-mast-drop-avatar]').forEach(x=>{if(lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-drop-icon]').forEach(x=>{if(li){x.src=`https://static.runelite.net/cache/item/icon/${li.id}.png`;x.hidden=false}else x.hidden=true});
  const levelPlayer=ll?playerByKey(ll.key):null;
- $('[data-mast-level]').forEach(x=>x.textContent=ll?`${fmt(ll.level)} ${nice(ll.metric)}`:'No recorded level yet');
- $('[data-mast-level-sub]').forEach(x=>x.textContent=ll?`${dateOnly(ll.date)} · ${ll.player}`:'No saved level history');
- $('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.dataset.modernSrc=levelPlayer.portrait;x.src=portraitFor(levelPlayer);x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
- $('[data-mast-level-skill-icon]').forEach(x=>{const src=ll?window.UGV21.skillIconUrl?.(ll.metric):'';if(src){x.src=src;x.alt=nice(ll.metric);x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-level]').forEach(x=>x.textContent=ll?`${fmt(ll.level)} ${nice(ll.metric)}`:'No recorded level yet');
+ $$('[data-mast-level-sub]').forEach(x=>x.textContent=ll?`${dateOnly(ll.date)} · ${ll.player}`:'No saved level history');
+ $$('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.dataset.modernSrc=levelPlayer.portrait;x.src=portraitFor(levelPlayer);x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-level-skill-icon]').forEach(x=>{const src=ll?window.UGV21.skillIconUrl?.(ll.metric):'';if(src){x.src=src;x.alt=nice(ll.metric);x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  const winners=(w.winners||[]).map(row=>({...row,p:playerByKey(row.key)})).filter(x=>x.p),best=Number.isFinite(+w.best)?+w.best:null,label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===PLAYERS.length?'All accounts tied':winners.map(x=>x.p.name).join(' & ');
- $('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
- $('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(portraitFor(p))}" data-modern-src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
- $('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
- $('[data-mast-weekly-sub]').forEach(x=>{x.textContent=`Last 7 days${best>0&&winners.length?' · '+winners.map(x=>x.p.name).join(' & '):''}`;x.title=winners.map(x=>x.start&&x.end?`${x.p.name}: ${dateOnly(x.start)} – ${dateOnly(x.end)}`:'').filter(Boolean).join('; ')});
+ $$('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
+ $$('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(portraitFor(p))}" data-modern-src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
+ $$('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
+ $$('[data-mast-weekly-sub]').forEach(x=>{x.textContent=`Last 7 days${best>0&&winners.length?' · '+winners.map(x=>x.p.name).join(' & '):''}`;x.title=winners.map(x=>x.start&&x.end?`${x.p.name}: ${dateOnly(x.start)} – ${dateOnly(x.end)}`:'').filter(Boolean).join('; ')});
  const vals=(cv.byPlayer||[]).map(v=>({...v,p:playerByKey(v.key)})).filter(v=>v.p&&v.value>0),total=+cv.total||0,slots=$('[data-mast-value]');
  if(total&&vals.length){let cursor=0;const stops=[];for(const v of vals){const start=cursor,end=cursor+v.value/total*100;stops.push(`${v.p.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`);cursor=end}const description=vals.map(v=>`${v.p.name}: ${mastMoney(v.value)} gp (${(100*v.value/total).toFixed(1)}%)`).join('; ');slots.forEach(x=>x.innerHTML=`<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><div class="mast-value-amount"><div class="mast-value-pie" style="background:conic-gradient(${stops.join(',')})" role="img" title="${esc(description)}" aria-label="${esc('Logged item value contribution: '+description)}"><i></i></div><b title="${fmt(Math.round(total))} gp">${mastMoney(total)} gp</b></div><div class="mast-value-legend" aria-label="Player colours">${PLAYERS.map(p=>`<span><i style="background:${p.color}"></i><span>${esc(p.name)}</span></span>`).join('')}</div></div>`)}else slots.forEach(x=>x.innerHTML='<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><b>—</b><small>No priced logged items</small></div>');
  renderSummaryPriceFreshness(summary);return true
@@ -536,8 +536,8 @@ async function init(){
  if(!summaryReady)loads.push(loadWomSaved(),loadTempleSaved());
  const loaded=await Promise.allSettled(loads);
  loaded.forEach(r=>{if(r.status==='rejected')console.error('Saved startup data failed',r.reason)});
- $('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));
- $('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);
+ $$('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));
+ $$('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);
  await renderPage()
 }
 if(document.readyState==='loading'||!window.UGV21)document.addEventListener('DOMContentLoaded',init,{once:true});else init();
