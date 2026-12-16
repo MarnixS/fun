@@ -83,7 +83,7 @@ function render(){
  if(chooser)chooser.section.querySelector('#chooseSharedGoal').disabled=!enabled;
  document.querySelectorAll('[data-pick-goal]').forEach(b=>b.disabled=!enabled);scrollToGoal();
 }
-async function stats(){[wom,temple]=await Promise.all([U.loadWom(),U.loadClog()]);buildChooser();chooser.controls.controls();render()}
+async function stats(){[wom,temple]=await Promise.all([U.loadWomLite(),U.loadClogLite()]);buildChooser();chooser.controls.controls();render()}
 async function reload(){const b=host.querySelector('#reloadSharedGoals');b.disabled=true;try{doc=await request();enabled=doc.enabled===true;render();host.querySelector('#sharedGoalNotice').textContent='Shared goals loaded.'}catch(e){host.querySelector('#sharedGoalNotice').textContent=e.message}finally{b.disabled=false}}
 function edit(player,preset){
  if(!enabled)return;
