@@ -88,9 +88,10 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
           }
           return jsonResponse(receipt(source));
         }
-        if((savedTemple||deployedDocs)&&new URL(url).pathname.endsWith('/data/site-summary.json')){
+        if((savedTemple||deployedDocs||templeDocument||womDocument)&&new URL(url).pathname.endsWith('/data/site-summary.json')){
           const {buildSummary}=require('./build_site_summary');
-          const summaryWom=deployedDocs?.wom||backend.wom,summaryTemple=deployedDocs?.temple||backend.temple;
+          const summaryWom=womDocument||deployedDocs?.wom||backend.wom;
+          const summaryTemple=templeDocument||savedTemple||deployedDocs?.temple||backend.temple;
           return jsonResponse(buildSummary(summaryWom,summaryTemple,{fetchedAt:Date.now(),data:priceData}));
         }
         if(new URL(url).pathname.endsWith('/data/ge-prices.json'))return priceResponse?priceResponse():jsonResponse({fetchedAt:Date.now(),data:priceData});
