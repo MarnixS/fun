@@ -230,7 +230,7 @@ function latestRecordedLevel(){
  return events[0]
 }
 function renderLatestItem(){
- const saved=state.mastSummary?.mast?.latestItem;
+ const saved=state.fullTemple?null:state.mastSummary?.mast?.latestItem;
  const dr=saved?{...saved,itemId:saved.id}:chronicleDropEvents().filter(e=>e.date>0).sort(window.UGHistory.compareEvents)[0],dp=dr?playerByKey(dr.key):null;
  $$('[data-mast-drop]').forEach(x=>x.innerHTML=dr?window.UGV21.itemLink(dr.itemId,dr.repeatDrop&&dr.currentCount>1?`${dr.name} · #${fmt(dr.currentCount)}`:dr.name):'No recent item activity');
  $$('[data-mast-drop-sub]').forEach(x=>x.textContent=dr?`${dateOnly(dr.date)} · ${dr.player||'Group'}`:'No qualifying item events');
