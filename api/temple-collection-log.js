@@ -177,7 +177,7 @@ function augmentCatalogCategories(players, catalog, categories) {
       }
     } else if (outCatalog && typeof outCatalog === 'object') {
       for (const [key, value] of Object.entries(outCatalog)) {
-        if (/^\\d+$/.test(key) && typeof value === 'string') items[key] = value;
+        if (/^\d+$/.test(key) && typeof value === 'string') items[key] = value;
       }
     }
     outCatalog = { items };
@@ -218,7 +218,7 @@ function augmentCatalogCategories(players, catalog, categories) {
       return;
     }
     for (const [key, value] of Object.entries(node)) {
-      const next = category || (/^\\d+$/.test(key) ? '' : key);
+      const next = category || (/^\d+$/.test(key) ? '' : key);
       walk(value, next);
     }
   }
