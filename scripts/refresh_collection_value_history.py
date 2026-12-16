@@ -108,9 +108,8 @@ def latest_price_map(snapshot):
 
 
 def special_price(item_id, get):
-    direct = get(item_id)
-    if direct > 0:
-        return direct
+    # Match the website's valuation rules exactly: derived component/vestige
+    # values override a direct quote when a special reconstruction exists.
     if item_id == 33634:
         return max(0, get(33639) - get(19547))
     if item_id in (13274, 13275, 13276):
@@ -128,7 +127,7 @@ def special_price(item_id, get):
     if item_id in recipes:
         finished, base = recipes[item_id]
         return max(0, get(finished) - get(base) - 500 * get(565) - 3 * get(28276))
-    return 0
+    return get(item_id)
 
 
 def value_snapshot(counts, price_getter, timestamp, source, price_timestamp=None):
