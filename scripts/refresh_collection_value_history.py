@@ -21,7 +21,7 @@ TEMPLE = DATA / "temple-clog.json"
 PRICES = DATA / "ge-prices.json"
 OUT = DATA / "collection-value-history.json"
 UA = "United-Gimps-Collection-Value-History/1.0 (+https://github.com/MarnixS/fun)"
-API = "https://prices.runescape.wiki/api/v2/osrs/timeseries"
+API = "https://prices.runescape.wiki/api/v1/osrs/timeseries"
 PLAYERS = ("dikste", "big dog aura", "lijpste", "poep aura", "lompste")
 
 SPECIAL_DEPS = {
@@ -191,13 +191,22 @@ def git_snapshots():
 
 
 def fetch_series(item_id):
-    query = urllib.parse.urlencode({"id": item_id, "lookback": "1y"})
+    query = urllib.parse.urlencode({"id": item_id, "timestep": "24h"})
     req = urllib.request.Request(f"{API}?{query}", headers={"Accept": "application/json", "User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as response:
-            payload = json.load(response)
-    except Exception as exc:
-        return item_id, [], str(exc)
+    last_error = None
+    payload = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                payload = json.load(response)
+            break
+        except Exception as exc:
+            last_error = exc
+            time.sleep(0.5 * (attempt + 1))
+    # Keep the one-time backfill polite: there is no bulk historical endpoint.
+    time.sleep(0.18)
+    if payload is None:
+        return item_id, [], str(last_error)
     rows = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(rows, list):
         return item_id, [], "invalid response"
@@ -241,7 +250,7 @@ def backfill_points():
 
     series = {}
     failures = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(fetch_series, item_id) for item_id in sorted(candidates)]
         for index, future in enumerate(concurrent.futures.as_completed(futures), 1):
             item_id, rows, error = future.result()
@@ -261,7 +270,7 @@ def backfill_points():
             return cache[item_id]
         points.append(value_snapshot(
             snap["counts"], get, target,
-            source="saved Collection Log snapshot + OSRS Wiki 1y historical series",
+            source="saved Collection Log snapshot + OSRS Wiki 24h historical series",
         ))
     return points
 
