@@ -507,7 +507,7 @@ function renderActivityEras(){
 }
 function renderHistory(){const host=$('#historyCoverage');if(host)host.innerHTML=selectedPlayers().map(p=>{const arr=snapshotsFor(p.key);return `<div class="kpi ${p.core?'':'side-kpi'}"><span>${p.name}</span><b>${arr.length?fmt(arr.length)+' checkpoints':'—'}</b><small>${arr.length?`${dateOnly(arr[0].createdAt)} → ${dateOnly(arr.at(-1).createdAt)}`:'no chapters logged yet'}</small></div>`}).join('');const c=$('#historyCta');if(c)c.innerHTML='<a class="btn" href="time-machine.html">Open Time Machine →</a> <a class="btn" href="chronicle.html">Open Chronicle →</a>';renderActivityEras()}
 async function renderPage(){
- try{if(state.fullWom&&state.fullTemple)renderMast();else if(!renderMastSummary())renderMast()}catch(e){console.error('Masthead render failed',e)}
+ try{if(state.fullWom||state.fullTemple)renderMast();else if(!renderMastSummary())renderMast()}catch(e){console.error('Masthead render failed',e)}
  try{updateDataStatus()}catch(e){console.error('Data status render failed',e)}
  const pg=document.body.dataset.page;
  try{
@@ -523,7 +523,7 @@ async function renderPage(){
  window.dispatchEvent(new CustomEvent('ug:page-rendered'))
 }
 window.addEventListener('ug:members-changed',()=>renderPage());
-window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{if(key===WKEY&&doc?.profiles){applyWomDoc(doc);if(!state.fullTemple)await loadTempleSaved()}else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true;if(!state.fullWom)await loadWomSaved()}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
+window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{if(key===WKEY&&doc?.profiles){applyWomDoc(doc);renderPage();if(!state.fullTemple)await loadTempleSaved()}else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true;renderPage();if(!state.fullWom)await loadWomSaved()}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
 async function init(){
  ensureSixMast();
  bindCommon();
