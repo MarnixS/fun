@@ -33,3 +33,52 @@
 
 /* Keep wide chart canvases inside their cards on small screens. */
 @media(max-width:760px){main .grid>*,main .grid{min-width:0;max-width:100%}}
+
+/* Compact phone layout: keep the tablet-style overview instead of one tall card per viewport. */
+@media(max-width:700px){
+ .wrap{width:min(100% - 10px,1240px)}
+ .site-top{padding-top:3px}
+ .mast-wordmark{min-height:62px;padding:5px 7px;gap:6px}
+ .mast-crest{width:30px;height:38px}
+ .mast-wordmark h1{font-size:clamp(25px,8vw,34px)}
+ .mast-subtitle{margin-top:1px;font-size:7px;letter-spacing:.08em;padding:1px 6px}
+ .nav-inner{gap:4px;padding:5px 0}
+ .nav-inner>.nav-link{min-height:36px;padding:5px 7px;font-size:11px}
+ .nav-trigger{min-height:50px;padding:5px 3px;gap:2px;font-size:12px}
+ .nav-trigger .nav-rune{height:20px;min-width:22px;font-size:9px}
+ .nav-dropdown-panel .nav-link{min-height:39px;padding:8px 11px;font-size:12px}
+ .section{margin:12px 0 16px;padding-top:12px}
+ .section-head{margin-bottom:7px;gap:7px}
+ .section h2{font-size:19px}
+ .data-strip{margin-top:8px;padding:5px;gap:4px}
+ .data-chip{padding:4px 6px;font-size:8.5px}
+ body[data-page="home"] .player-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ body[data-page="home"] .player-card{padding:7px;gap:6px}
+ body[data-page="home"] .player-card-head{min-height:51px;gap:6px}
+ body[data-page="home"] .player-portrait{width:34px;height:48px}
+ body[data-page="home"] .player-card h3{font-size:13px;line-height:1.1}
+ body[data-page="home"] .player-role{font-size:7.5px}
+ body[data-page="home"] .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:3px}
+ body[data-page="home"] .stat-grid>.stat-box{grid-column:auto!important;padding:4px}
+ body[data-page="home"] .stat-grid>.stat-box:last-child{grid-column:1/-1!important}
+ body[data-page="home"] .stat-box span{font-size:7px;line-height:1.2}
+ body[data-page="home"] .stat-box b{font-size:11.5px;line-height:1.2}
+ body[data-page="home"] .overview-goal{padding:6px 7px;margin:0}
+ body[data-page="home"] .overview-goal-head{font-size:7.5px;margin-bottom:3px}
+ body[data-page="home"] .overview-goal>strong{font-size:10px;line-height:1.25}
+ body[data-page="home"] .overview-goal>small{font-size:7.5px;margin-top:3px}
+ body[data-page="home"] .overview-goal progress{height:5px;margin-top:4px}
+ body[data-page="home"] .gain-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px}
+ body[data-page="home"] .gain-card{padding:7px}
+ body[data-page="home"] .gain-card .big{font-size:18px}
+ body[data-page="home"] .gain-card small,body[data-page="home"] .gain-card .top{font-size:7.5px}
+ body[data-page="home"] .period-bar{margin:8px 0;padding:6px}
+ body[data-page="home"] .period-bar .seg button{padding:6px 2px}
+}
+@media(min-width:480px) and (max-width:700px){
+ .nav-inner{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"overview overview overview overview" "logs levels records other"}
+ .nav-dropdown-panel{grid-row:3}
+}
+@media(max-width:340px){
+ body[data-page="home"] .player-cards,body[data-page="home"] .gain-cards{grid-template-columns:minmax(0,1fr)!important}
+}
