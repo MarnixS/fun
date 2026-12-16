@@ -505,6 +505,7 @@ module.exports._test = {
   validLog,
   extractBossKc,
   logItems,
+  augmentCatalogCategories,
   normalizeRecent,
   derivedRecentRows,
   recentRows,
