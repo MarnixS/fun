@@ -56,7 +56,7 @@ function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.prof
 async function loadWomSaved(){const doc=await window.UGV21.loadWom();return applyWomDoc(doc)?'saved baseline':'no saved WOM data'}
 async function loadSiteSummarySaved(){
  const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;
- const wom=summary.wom||{};state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
+ const wom=summary.wom||{};window.UGV21.historicalSources?.(wom);state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
  state.temple=summary.temple||null;state.templeShared=state.temple;
  try{if(localStorage.getItem('ug-temple-version')){const local=await window.UGTempleStore.latest(null);if(local?._browserOverride){state.temple=local;state.fullTemple=true}}}catch{}
  return summary
