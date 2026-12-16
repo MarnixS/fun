@@ -17,4 +17,5 @@ for(const key of keys){
 assert.equal(saved.mast.totalXp,keys.reduce((n,k)=>n+(+wom.profiles[k].latestSnapshot.data.skills.overall.experience||0),0));
 assert.equal(saved.mast.totalLevel,keys.reduce((n,k)=>n+(+wom.profiles[k].latestSnapshot.data.skills.overall.level||0),0));
 assert(saved.temple.catalog&&Object.keys(saved.temple.catalog.items||saved.temple.catalog).length>1000,'item names retained for lightweight goal and chemistry views');
+assert.equal(saved.wom.historicalSources?.length,7,'FAQ historical source disclosure retained in lightweight data');
 console.log(`Lightweight startup data passed: ${(heavy/1048576).toFixed(2)} MiB -> ${(light/1048576).toFixed(2)} MiB (${(100*light/heavy).toFixed(1)}%).`);
