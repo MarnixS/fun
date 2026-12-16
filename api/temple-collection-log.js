@@ -361,11 +361,12 @@ async function buildDocument(previous) {
 
   let catalog = previous.catalog || previous.catalogue || [];
   let categories = previous.categories || {};
-  const catalogMissing = !catalog || typeof catalog !== 'object' || !Object.keys(catalog).length;
-  const categoriesMissing = !categories || typeof categories !== 'object' || !Object.keys(categories).length;
-  const staticTasks = [];
-  if (catalogMissing) staticTasks.push(['catalog', `${TEMPLE_BASE}/items.php`]);
-  if (categoriesMissing) staticTasks.push(['categories', `${TEMPLE_BASE}/categories.php`]);
+  // Always refresh these maps: game updates can add Collection Log entries
+  // even when a previously saved catalog/categories document is still valid.
+  const staticTasks = [
+    ['catalog', `${TEMPLE_BASE}/items.php`],
+    ['categories', `${TEMPLE_BASE}/categories.php`],
+  ];
   const staticResults = await mapWithConcurrency(staticTasks, 2, async ([kind, url], index) => {
     if (index % 2) await wait(225);
     try {
@@ -385,7 +386,11 @@ async function buildDocument(previous) {
     }
   }
 
-  const staticData = augmentCatalogCategories(players, catalog, categories);\n  catalog = staticData.catalog;\n  categories = staticData.categories;\n\n  const mergedRecent = new Map();
+  const staticData = augmentCatalogCategories(players, catalog, categories);
+  catalog = staticData.catalog;
+  categories = staticData.categories;
+
+  const mergedRecent = new Map();
   (Array.isArray(previous.recent) ? previous.recent : []).forEach((raw) => {
     const row = normalizeRecent(raw);
     if (row) mergedRecent.set(recentKey(row), row);
