@@ -157,6 +157,88 @@ function logItems(log) {
   return found;
 }
 
+
+function augmentCatalogCategories(players, catalog, categories) {
+  const clone = (value) => {
+    try { return JSON.parse(JSON.stringify(value ?? {})); } catch { return {}; }
+  };
+  let outCatalog = clone(catalog);
+  let items;
+  if (outCatalog && typeof outCatalog === 'object' && !Array.isArray(outCatalog)
+      && outCatalog.items && typeof outCatalog.items === 'object' && !Array.isArray(outCatalog.items)) {
+    items = outCatalog.items;
+  } else {
+    items = {};
+    if (Array.isArray(outCatalog)) {
+      for (const row of outCatalog) {
+        const id = Number(row?.id ?? row?.item_id);
+        const name = String(row?.name ?? row?.item_name ?? '').trim();
+        if (Number.isInteger(id) && id > 0 && name) items[id] = name;
+      }
+    } else if (outCatalog && typeof outCatalog === 'object') {
+      for (const [key, value] of Object.entries(outCatalog)) {
+        if (/^\\d+$/.test(key) && typeof value === 'string') items[key] = value;
+      }
+    }
+    outCatalog = { items };
+  }
+
+  const outCategories = clone(categories);
+  const root = outCategories.data && typeof outCategories.data === 'object' && !Array.isArray(outCategories.data)
+    ? outCategories.data : outCategories;
+  const tabs = ['bosses', 'raids', 'clues', 'minigames', 'other'];
+  for (const tab of tabs) if (!root[tab] || typeof root[tab] !== 'object' || Array.isArray(root[tab])) root[tab] = {};
+
+  const existing = new Set(), locations = new Map();
+  for (const tab of tabs) for (const [key, values] of Object.entries(root[tab])) {
+    if (!Array.isArray(values)) continue;
+    if (!locations.has(key)) locations.set(key, [tab, key]);
+    for (const value of values) {
+      const id = Number(value?.id ?? value?.item_id ?? value);
+      if (Number.isInteger(id) && id > 0) existing.add(id);
+    }
+  }
+
+  let inferredCatalogItems = 0, inferredCategoryLinks = 0;
+  function walk(node, category = '') {
+    if (Array.isArray(node)) { node.forEach((value) => walk(value, category)); return; }
+    if (!node || typeof node !== 'object') return;
+    const id = Number(node.id ?? node.item_id);
+    if (Number.isInteger(id) && id > 0) {
+      const name = String(node.name ?? node.item_name ?? '').trim();
+      if (name && !Object.hasOwn(items, String(id))) { items[id] = name; inferredCatalogItems++; }
+      if (!existing.has(id) && category) {
+        const [tab, key] = locations.get(category) || ['other', category];
+        if (!Array.isArray(root[tab][key])) root[tab][key] = [];
+        root[tab][key].push(id);
+        locations.set(category, [tab, key]);
+        existing.add(id);
+        inferredCategoryLinks++;
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      const next = category || (/^\\d+$/.test(key) ? '' : key);
+      walk(value, next);
+    }
+  }
+  for (const log of Object.values(players || {})) {
+    const data = log?.data ?? log;
+    walk(data?.items || {});
+  }
+  outCatalog.items = items;
+  return {
+    catalog: outCatalog,
+    categories: outCategories,
+    diagnostics: {
+      catalogItems: Object.keys(items).length,
+      categoryItems: existing.size,
+      inferredCatalogItems,
+      inferredCategoryLinks,
+    },
+  };
+}
+
 function derivedRecentRows(players, previous, freshRecent = [], detectedAt = Date.now()) {
   const rows = [];
   const cutoff = Number(previous?.fetchedAt) || 0;
@@ -303,7 +385,7 @@ async function buildDocument(previous) {
     }
   }
 
-  const mergedRecent = new Map();
+  const staticData = augmentCatalogCategories(players, catalog, categories);\n  catalog = staticData.catalog;\n  categories = staticData.categories;\n\n  const mergedRecent = new Map();
   (Array.isArray(previous.recent) ? previous.recent : []).forEach((raw) => {
     const row = normalizeRecent(raw);
     if (row) mergedRecent.set(recentKey(row), row);
