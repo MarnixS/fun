@@ -15,7 +15,7 @@ const PLAYERS=[
 ];
 const PERIODS={7:'1 week',30:'1 month',90:'3 months',180:'6 months',365:'1 year'};
 const WKEY='ug-v20-wom-cache',TKEY='ug-v20-temple-cache',MKEY='ug-v25-member-selection';
-const state={profiles:{},gains:{},snapshots:{},achievements:{},womFetchedAt:0,womSourceLatestAt:0,temple:null,templeShared:null,period:([7,30,90,180,365].includes(+new URLSearchParams(location.search).get('period'))?+new URLSearchParams(location.search).get('period'):365),mode:'gain',timeTarget:null,timeResults:null};
+const state={profiles:{},gains:{},snapshots:{},achievements:{},womFetchedAt:0,womSourceLatestAt:0,temple:null,templeShared:null,mastSummary:null,fullWom:false,fullTemple:false,period:([7,30,90,180,365].includes(+new URLSearchParams(location.search).get('period'))?+new URLSearchParams(location.search).get('period'):365),mode:'gain',timeTarget:null,timeResults:null};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt=n=>Number.isFinite(+n)?Math.round(+n).toLocaleString('en-GB'):'—';
@@ -52,10 +52,15 @@ function ordinal(r){return r===1?'1st':r===2?'2nd':r===3?'3rd':r===4?'4th':r===5
 function rankCell(v,rank,sub=''){return `<td class="${rank?`rank-${rank}`:''}"><b>${esc(v)}</b>${sub?`<small class="cell-sub">${esc(sub)}</small>`:''}${rank?`<span class="rank-chip">${ordinal(rank)}</span>`:''}</td>`}
 function setNotice(msg,kind=''){const n=$('#pageNotice');if(n)n.innerHTML=msg?`<div class="notice ${kind}">${msg}</div>`:''}
 function womLatestAt(profiles=state.profiles){return Math.max(0,...Object.values(profiles||{}).map(p=>+new Date(p?.latestSnapshot?.createdAt||p?.latest_snapshot?.createdAt||0)).filter(Number.isFinite))}
-function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.profiles||{};state.gains=doc.gains||{};state.snapshots=doc.snapshots||doc.history||{};state.achievements=doc.achievements||{};state.womFetchedAt=+(doc.fetchedAt||doc.savedAt||0);state.womSourceLatestAt=+(doc.sourceLatestAt||womLatestAt(state.profiles));return true}
+function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.profiles||{};state.gains=doc.gains||{};state.snapshots=doc.snapshots||doc.history||{};state.achievements=doc.achievements||{};state.womFetchedAt=+(doc.fetchedAt||doc.savedAt||0);state.womSourceLatestAt=+(doc.sourceLatestAt||womLatestAt(state.profiles));state.fullWom=true;return true}
 async function loadWomSaved(){const doc=await window.UGV21.loadWom();return applyWomDoc(doc)?'saved baseline':'no saved WOM data'}
+async function loadSiteSummarySaved(){
+ const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;
+ const wom=summary.wom||{};state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
+ state.temple=summary.temple||null;state.templeShared=state.temple;return summary
+}
 function validTemple(x){if(!x||typeof x!=='object'||x.error||x.errors)return false;const d=x.data??x;return !!(d&&typeof d==='object'&&d.items&&typeof d.items==='object')}
-async function loadTempleSaved({discardBrowser=false}={}){if(!discardBrowser){state.temple=await window.UGV21.loadClog();state.templeShared=state.temple;return state.temple}let shared;try{shared=await window.UGSharedData.load('temple')}catch{shared=await staticJSON('data/temple-clog.json')}if(!shared?.players)throw new Error('No usable shared Collection Log');await window.UGTempleStore.clear(shared);state.templeShared=state.temple=shared;window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:TKEY,document:shared,source:'app'}}));return shared}
+async function loadTempleSaved({discardBrowser=false}={}){if(!discardBrowser){state.temple=await window.UGV21.loadClog();state.templeShared=state.temple;state.fullTemple=true;return state.temple}let shared;try{shared=await window.UGSharedData.load('temple')}catch{shared=await staticJSON('data/temple-clog.json')}if(!shared?.players)throw new Error('No usable shared Collection Log');await window.UGTempleStore.clear(shared);state.templeShared=state.temple=shared;state.fullTemple=true;window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:TKEY,document:shared,source:'app'}}));return shared}
 async function persistTempleDoc(doc,options){const stored=await window.UGTempleStore.save(doc,options);if(!stored)return saveJSON(TKEY,doc);await announceDataUpdate(TKEY,doc);return true}
 function templePlayers(){return state.temple?.players||{}}
 function syncedKeys(){return PLAYERS.map(p=>p.key).filter(k=>validTemple(templePlayers()[k]))}
@@ -134,7 +139,7 @@ async function refreshSharedTemple(){
   progress.step('logs',failed.length?'warning':'done',`${fresh.length}/5 refreshed${fresh.length?': '+PLAYERS.filter(p=>fresh.includes(p.key)).map(p=>p.name).join(', '):''}${failed.length?'; refresh failed for '+failed.map(p=>p.name).join(', ')+', saved data retained where available':''}.`);
   progress.step('snapshot','done','Shared Collection Log snapshot loaded.');
   progress.step('apply','running','Applying Collection Log totals, recent drops and Chronicle updates to the website.');
-  state.temple=doc;state.templeShared=doc;const cached=await persistTempleDoc(doc,{replace:true});await renderPage();
+  state.temple=doc;state.templeShared=doc;state.fullTemple=true;const cached=await persistTempleDoc(doc,{replace:true});await renderPage();
   const retained=failed.filter(p=>validTemple(doc.players?.[p.key]));
   const issues=[];if(retained.length)issues.push(`saved data retained for ${retained.map(p=>p.name).join(', ')}`);
   const missing=failed.filter(p=>!validTemple(doc.players?.[p.key]));if(missing.length)issues.push(`no valid saved Collection Log for ${missing.map(p=>p.name).join(', ')}`);
@@ -156,6 +161,35 @@ function mastItemPrice(id){return window.UGPrices.price(id)}
 function renderPriceFreshness(){const s=window.UGPrices.status();$$('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x);if(stamp){stamp.textContent=s.available?dateTime(s.checkedAt):(s.stale?'unavailable':'loading…');if(dot)dot.className='dot '+(s.available&&!s.stale?'ok':s.stale?'bad':'')}else x.textContent=!s.available?(s.stale?'GE prices · unavailable':'GE prices · loading…'):(s.stale?'Stale GE prices · ':'GE prices · ')+(s.sourceLatestAt?'latest quote '+dateTime(s.sourceLatestAt):'source date unavailable');x.title=s.available?`Shared Wiki price snapshot. Last refresh ${dateTime(s.checkedAt)}. Automatic refresh at most once every 12 hours. ${s.sourceLatestAt?'Latest quote '+dateTime(s.sourceLatestAt)+'. Individual item quote times vary.':'Item quote source date unavailable.'}`:'Shared Wiki price snapshot, refreshed automatically at most once every 12 hours.';x.dataset.stale=String(s.stale)})}
 window.addEventListener('ug:prices-updated',()=>{renderPriceFreshness();renderLatestItem();if(document.body.dataset.page==='chronicle')renderChronicle()});
 function mastMoney(n){if(!Number.isFinite(+n)||+n<=0)return'—';n=+n;return n>=1e9?(n/1e9).toFixed(2)+'b':n>=1e6?(n/1e6).toFixed(2)+'m':n>=1e3?(n/1e3).toFixed(2)+'k':fmt(n)}
+function renderSummaryPriceFreshness(summary){
+ const g=summary?.mast?.ge||{},checked=+g.checkedAt||0,latest=+g.sourceLatestAt||0,stale=!!checked&&Date.now()-checked>=12*60*60*1000;
+ $('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x),label=checked?dateTime(checked):'unavailable';if(stamp){stamp.textContent=label;if(dot)dot.className='dot '+(checked&&!stale?'ok':stale?'bad':'warn')}else x.textContent=checked?(stale?'Stale GE prices · ':'GE prices · ')+(latest?'latest quote '+dateTime(latest):label):'GE prices · unavailable';x.title=checked?`Shared Wiki price snapshot. Last refresh ${dateTime(checked)}.`:'Shared Wiki price snapshot unavailable.';x.dataset.stale=String(stale)})
+}
+function renderMastSummary(summary=state.mastSummary){
+ if(!summary?.mast)return false;ensureSixMast();const m=summary.mast,gl=m.groupLog||{},cv=m.collectionValue||{},li=m.latestItem,ll=m.latestLevel,w=m.weekly||{};
+ $('[data-mast-log]').forEach(x=>x.textContent=gl.known?`${fmt(gl.got)} / ${fmt(gl.known)}`:'—');
+ $('[data-mast-log-sub]').forEach(x=>{x.textContent=gl.totalCategories?`${gl.synced?fmt(gl.completed):'—'} / ${fmt(gl.totalCategories)} collections green logged`:'Collection completion unavailable';x.title=gl.unsynced?.length?'No saved log for '+gl.unsynced.join(', ')+'.':''});
+ $('[data-mast-xp]').forEach(x=>{x.textContent=m.totalXp?`${fmt(m.totalXp)} XP`:'—';x.title=`${fmt(m.totalXp||0)} XP across all five accounts`});
+ $('[data-mast-xp-exact]').forEach(x=>x.textContent=`${fmt(m.totalLevel||0)} total levels across all five accounts`);
+ const lp=li?playerByKey(li.key):null,itemLabel=li?(li.repeatDrop&&li.currentCount>1?`${li.name} · #${fmt(li.currentCount)}`:li.name):'';
+ $('[data-mast-drop]').forEach(x=>x.innerHTML=li?window.UGV21.itemLink(li.id,itemLabel):'No recent item activity');
+ $('[data-mast-drop-sub]').forEach(x=>x.textContent=li?`${dateOnly(li.date)} · ${li.player}`:'No qualifying item events');
+ $('[data-mast-drop-avatar]').forEach(x=>{if(lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $('[data-mast-drop-icon]').forEach(x=>{if(li){x.src=`https://static.runelite.net/cache/item/icon/${li.id}.png`;x.hidden=false}else x.hidden=true});
+ const levelPlayer=ll?playerByKey(ll.key):null;
+ $('[data-mast-level]').forEach(x=>x.textContent=ll?`${fmt(ll.level)} ${nice(ll.metric)}`:'No recorded level yet');
+ $('[data-mast-level-sub]').forEach(x=>x.textContent=ll?`${dateOnly(ll.date)} · ${ll.player}`:'No saved level history');
+ $('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.dataset.modernSrc=levelPlayer.portrait;x.src=portraitFor(levelPlayer);x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $('[data-mast-level-skill-icon]').forEach(x=>{const src=ll?window.UGV21.skillIconUrl?.(ll.metric):'';if(src){x.src=src;x.alt=nice(ll.metric);x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ const winners=(w.winners||[]).map(row=>({...row,p:playerByKey(row.key)})).filter(x=>x.p),best=Number.isFinite(+w.best)?+w.best:null,label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===PLAYERS.length?'All accounts tied':winners.map(x=>x.p.name).join(' & ');
+ $('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
+ $('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(portraitFor(p))}" data-modern-src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
+ $('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
+ $('[data-mast-weekly-sub]').forEach(x=>{x.textContent=`Last 7 days${best>0&&winners.length?' · '+winners.map(x=>x.p.name).join(' & '):''}`;x.title=winners.map(x=>x.start&&x.end?`${x.p.name}: ${dateOnly(x.start)} – ${dateOnly(x.end)}`:'').filter(Boolean).join('; ')});
+ const vals=(cv.byPlayer||[]).map(v=>({...v,p:playerByKey(v.key)})).filter(v=>v.p&&v.value>0),total=+cv.total||0,slots=$('[data-mast-value]');
+ if(total&&vals.length){let cursor=0;const stops=[];for(const v of vals){const start=cursor,end=cursor+v.value/total*100;stops.push(`${v.p.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`);cursor=end}const description=vals.map(v=>`${v.p.name}: ${mastMoney(v.value)} gp (${(100*v.value/total).toFixed(1)}%)`).join('; ');slots.forEach(x=>x.innerHTML=`<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><div class="mast-value-amount"><div class="mast-value-pie" style="background:conic-gradient(${stops.join(',')})" role="img" title="${esc(description)}" aria-label="${esc('Logged item value contribution: '+description)}"><i></i></div><b title="${fmt(Math.round(total))} gp">${mastMoney(total)} gp</b></div><div class="mast-value-legend" aria-label="Player colours">${PLAYERS.map(p=>`<span><i style="background:${p.color}"></i><span>${esc(p.name)}</span></span>`).join('')}</div></div>`)}else slots.forEach(x=>x.innerHTML='<div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><b>—</b><small>No priced logged items</small></div>');
+ renderSummaryPriceFreshness(summary);return true
+}
 function ensureSixMast(){
  const host=$('.mast-status');if(!host||host.dataset.layout==='six')return;
  host.dataset.layout='six';host.classList.remove('mast-status-five');host.classList.add('mast-status-six');
@@ -471,7 +505,7 @@ function renderActivityEras(){
 }
 function renderHistory(){const host=$('#historyCoverage');if(host)host.innerHTML=selectedPlayers().map(p=>{const arr=snapshotsFor(p.key);return `<div class="kpi ${p.core?'':'side-kpi'}"><span>${p.name}</span><b>${arr.length?fmt(arr.length)+' checkpoints':'—'}</b><small>${arr.length?`${dateOnly(arr[0].createdAt)} → ${dateOnly(arr.at(-1).createdAt)}`:'no chapters logged yet'}</small></div>`}).join('');const c=$('#historyCta');if(c)c.innerHTML='<a class="btn" href="time-machine.html">Open Time Machine →</a> <a class="btn" href="chronicle.html">Open Chronicle →</a>';renderActivityEras()}
 async function renderPage(){
- try{renderMast()}catch(e){console.error('Masthead render failed',e)}
+ try{if(state.fullWom&&state.fullTemple)renderMast();else if(!renderMastSummary())renderMast()}catch(e){console.error('Masthead render failed',e)}
  try{updateDataStatus()}catch(e){console.error('Data status render failed',e)}
  const pg=document.body.dataset.page;
  try{
@@ -487,15 +521,21 @@ async function renderPage(){
  window.dispatchEvent(new CustomEvent('ug:page-rendered'))
 }
 window.addEventListener('ug:members-changed',()=>renderPage());
-window.addEventListener('ug:data-updated',function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);if(key===WKEY&&doc?.profiles)applyWomDoc(doc);else if(key===TKEY&&doc?.players)state.temple=doc;else return;renderPage()});
+window.addEventListener('ug:data-updated',function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);if(key===WKEY&&doc?.profiles)applyWomDoc(doc);else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true}else return;renderPage()});
 async function init(){
  ensureSixMast();
  bindCommon();
  if(document.body.dataset.page==='gim'){bindGimTabs();bindRecovery()}
- const loaded=await Promise.allSettled([loadTempleSaved(),loadWomSaved()]);
- loaded.forEach((r,i)=>{if(r.status==='rejected')console.error(i===0?'Collection Log startup failed':'WOM startup failed',r.reason)});
- $$('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));
- $$('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);
+ let summaryReady=false;
+ try{await loadSiteSummarySaved();summaryReady=true}catch(e){console.warn('Lightweight site summary unavailable; falling back to full saved data',e)}
+ const pg=document.body.dataset.page,loads=[];
+ if(pg==='history'||pg==='time')loads.push(loadWomSaved());
+ else if(pg==='chronicle')loads.push(loadWomSaved(),loadTempleSaved());
+ if(!summaryReady)loads.push(loadWomSaved(),loadTempleSaved());
+ const loaded=await Promise.allSettled(loads);
+ loaded.forEach(r=>{if(r.status==='rejected')console.error('Saved startup data failed',r.reason)});
+ $('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));
+ $('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);
  await renderPage()
 }
 if(document.readyState==='loading'||!window.UGV21)document.addEventListener('DOMContentLoaded',init,{once:true});else init();
