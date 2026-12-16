@@ -18,7 +18,9 @@ function buildSummary(wom,temple,prices){
     return [...map.values()].sort((a,b)=>millis(a.createdAt)-millis(b.createdAt));
   }
   function nearestBefore(rows,target){let best=null;for(const row of rows){if(millis(row.createdAt)<=target)best=row;else break}return best||rows[0]||null}
-  const profiles={},liteSnapshots={};
+  const profiles={},liteSnapshots={},historicalSources=[];
+  for(const key of KEYS)for(const row of wom?.snapshots?.[key]||[])if(row?.provenance?.kind==='historical-screenshot'&&row?.createdAt)historicalSources.push({key,createdAt:row.createdAt,data:{skills:{overall:{level:Number(row.data?.skills?.overall?.level)||0}}},provenance:row.provenance});
+  historicalSources.sort((a,b)=>millis(a.createdAt)-millis(b.createdAt));
   for(const key of KEYS){
     const profile=wom?.profiles?.[key]||{},latest=latestSnapshot(profile),rows=snapshots(key),keep=new Map();
     if(rows[0])keep.set(String(rows[0].createdAt),rows[0]);
@@ -119,7 +121,7 @@ function buildSummary(wom,temple,prices){
   const generatedAt=Math.max(Number(wom?.fetchedAt)||0,Number(temple?.fetchedAt)||0,Number(prices?.fetchedAt)||0);
   return{
     version:1,generatedAt,
-    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:wom?.gains||{},snapshots:liteSnapshots},
+    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:wom?.gains||{},snapshots:liteSnapshots,historicalSources},
     temple:{source:temple?.source||'Collection Log via TempleOSRS',fetchedAt:Number(temple?.fetchedAt)||0,players:litePlayers,catalog:temple?.catalog||{},membersWithClog:synced.length,groupSize:5},
     mast:{
       groupLog:{got:obtained.size,known,completed,totalCategories:categories.length,synced:synced.length,unsynced:PLAYERS.filter(p=>!synced.includes(p.key)).map(p=>p.name)},
