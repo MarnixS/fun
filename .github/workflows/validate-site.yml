@@ -73,6 +73,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node scripts/audit_v25_jsdom.js
+          node scripts/test_lightweight_startup.js
           node scripts/audit_nemesis_runtime.js
           node scripts/audit_cleanup_runtime.js
           node scripts/audit_sync.js
