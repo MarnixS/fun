@@ -24,7 +24,16 @@ function skillIcon(key,{className='skill-icon',alt=''}={}){const src=skillIconUr
 function metricLink(kind,key,label=nice(key),showIcon=true){const attr=kind==='skill'?'data-v21-skill':kind==='boss'?'data-v21-boss':'data-v21-metric',icon=showIcon&&kind==='skill'&&key!=='overall'?skillIcon(key):'';return `<button type="button" class="metric-link inline-metric${icon?' metric-link-skill':''}" ${attr}="${escapeHtml(key)}" data-metric-kind="${escapeHtml(kind)}">${icon}<span>${escapeHtml(label)}</span></button>`}
 function summaryMetric(label){const metric={'Total level':['level','overall'],'Total XP':['skill','overall'],EHP:['computed','ehp'],EHB:['computed','ehb'],'99s':['maxed','overall'],'Raid KC':['raids','overall']}[label];return metric?metricLink(...metric,label):escapeHtml(label)}
 function localJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
-async function staticJSON(path){const r=await fetch(path,{cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}
+async function staticJSON(path){const r=await fetch(path,{cache:'no-cache',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}
+let siteSummary=null,summaryRequest=null;
+async function loadSiteSummary(){
+ if(siteSummary)return siteSummary;
+ if(summaryRequest)return summaryRequest;
+ summaryRequest=(async()=>{const doc=await staticJSON('data/site-summary.json');if(!doc?.wom?.profiles||!doc?.temple?.players||!doc?.mast)throw new Error('Invalid lightweight site summary');siteSummary=doc;return doc})();
+ try{return await summaryRequest}finally{summaryRequest=null}
+}
+async function loadWomLite(){return (await loadSiteSummary()).wom}
+async function loadClogLite(){return (await loadSiteSummary()).temple}
 // One in-memory document per source. A successful sync is usable even when browser storage is full.
 const documents=new Map(),pending=new Map();
 window.addEventListener('ug:data-updated',e=>{const {key,document:doc}=e.detail||{};if(doc)documents.set(key,doc);else documents.delete(key)});
@@ -125,7 +134,7 @@ function installDataNotifications(){if(window.__ugDataNotifyInstalled)return;win
 function renderSharedMemberPicker(){const page=document.body?.dataset?.page;if(!['home','history','time','goals'].includes(page))return;let host=$('#statsMemberPicker');if(!host){host=document.createElement('div');host.id='statsMemberPicker';host.className='v21-filter-wrap';($('#pageNotice')||$('.data-strip'))?.insertAdjacentElement('afterend',host)}renderMemberPicker(host,loadMemberSelection(),next=>saveMemberSelection(next),{title:page==='time'?'Members in comparison':'Members across this site',subtitle:page==='time'?'This selection is shared across the site. Choose the date below.':'This same selection controls cards, tables, charts, Time Machine and Chronicle comparisons.',fallback:ALL_KEYS})}
 function installMemberSelection(){window.addEventListener('storage',e=>{if(e.key===MKEY)window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys:[...loadMemberSelection()]}}))});window.addEventListener('ug:members-changed',renderSharedMemberPicker);renderSharedMemberPicker()}
 function loadNav(){if(document.querySelector('script[data-v21-nav]'))return;const s=document.createElement('script');s.src='assets/v21-nav.js?v=68';s.dataset.v21Nav='1';document.head.append(s)}
-window.UGV21={itemLink,metricLink,summaryMetric,skillIconUrl,skillIcon,escapeHtml,PLAYERS,CORE_KEYS,ALL_KEYS,PERIODS,$,$$,fmt,fmt1,compact,nice,loadWom,loadClog,onDataUpdate,snapData,player,WKEY,TKEY,MKEY,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker,closeGraphModal,showGraphModal,enhanceAccessibility};
+window.UGV21={itemLink,metricLink,summaryMetric,skillIconUrl,skillIcon,escapeHtml,PLAYERS,CORE_KEYS,ALL_KEYS,PERIODS,$,$,fmt,fmt1,compact,nice,loadWom,loadClog,loadSiteSummary,loadWomLite,loadClogLite,onDataUpdate,snapData,player,WKEY,TKEY,MKEY,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker,closeGraphModal,showGraphModal,enhanceAccessibility};
 function init(){installObserver();installDataNotifications();installMemberSelection();loadNav();enhanceAccessibility(document)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
