@@ -65,7 +65,7 @@ async function run() {
         return response({ data: [{ id: 1, name: 'Existing item', date_unix: 1_700_000_000, player }] });
       }
       if (String(url).includes('items.php')) return response({ data: { 1: 'Test item' } });
-      if (String(url).includes('categories.php')) return response({ data: { General: [1] } });
+      if (String(url).includes('categories.php')) return response({ other: { General: [1] } });
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -93,6 +93,11 @@ async function run() {
     assert.equal(calls.filter((url) => url.includes('player_recent_items.php')).length, 5);
     assert.equal(first.json.bossKc.dikste.demonic_gorilla, 912);
     assert.equal(first.json.bossKc['big dog aura'].tortured_gorilla, 14);
+    assert.equal(first.json.catalog.items['1'], 'Test item');
+    assert.equal(first.json.catalog.items['2'], 'Recovered full-log item', 'a new item present in player logs repairs a stale Temple catalog');
+    assert(first.json.categories.other.General.includes(2), 'a new player-log item is attached to its inferred category');
+    assert.equal(first.json.refreshDiagnostics.catalogItems, 2);
+    assert.equal(first.json.refreshDiagnostics.categoryItems, 2);
     assert.deepEqual(handler._test.extractBossKc({ data: { 'Demonic Gorillas': 321, 'Tortured Gorilla': 7 } }), {
       demonic_gorilla: 321,
       tortured_gorilla: 7,
