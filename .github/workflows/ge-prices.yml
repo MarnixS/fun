@@ -5,6 +5,8 @@ on:
     - cron: '23 * * * *'
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - .github/workflows/ge-prices.yml
       - scripts/refresh_ge_prices.py
