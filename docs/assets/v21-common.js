@@ -32,7 +32,7 @@ async function loadSiteSummary(){
  summaryRequest=(async()=>{const doc=await staticJSON('data/site-summary.json');if(!doc?.wom?.profiles||!doc?.temple?.players||!doc?.mast)throw new Error('Invalid lightweight site summary');siteSummary=doc;return doc})();
  try{return await summaryRequest}finally{summaryRequest=null}
 }
-async function loadWomLite(){return (await loadSiteSummary()).wom}
+async function loadWomLite(){const doc=(await loadSiteSummary()).wom;historicalSources(doc);return doc}
 async function loadClogLite(){return (await loadSiteSummary()).temple}
 // One in-memory document per source. A successful sync is usable even when browser storage is full.
 const documents=new Map(),pending=new Map();
