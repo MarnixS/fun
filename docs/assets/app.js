@@ -525,7 +525,7 @@ async function renderPage(){
  window.dispatchEvent(new CustomEvent('ug:page-rendered'))
 }
 window.addEventListener('ug:members-changed',()=>renderPage());
-window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{state.mastSummary=null;if(key===WKEY&&doc?.profiles){applyWomDoc(doc);renderPage();if(!state.fullTemple)await loadTempleSaved()}else if(key===TKEY&&doc?.players){state.temple=doc;state.fullTemple=true;renderPage();if(!state.fullWom)await loadWomSaved()}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
+window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{state.mastSummary=null;if(key===WKEY&&doc?.profiles)applyWomDoc(doc);else if(key===TKEY&&doc?.players){state.temple=doc;state.templeShared=doc;state.fullTemple=true}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
 async function init(){
  ensureSixMast();
  bindCommon();
