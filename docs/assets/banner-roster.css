@@ -79,14 +79,3 @@ html[data-theme="osrs"] .banner-member-toggle .osrs-banner-pair::after{
  html[data-theme="osrs"] .banner-member-toggles{width:126%;margin-top:-2.5%}
  .banner-member-toggle>span:first-child{font-size:clamp(7px,1.9vw,8px);padding-inline:1px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
-
-/* Modern shows only the middle three players. The outer two accounts
-   have name controls in the row below, never on another player's art. */
-html:not([data-theme="osrs"]) .banner-member-toggle{min-height:44px}
-html:not([data-theme="osrs"]) .banner-member-toggle:where([data-banner-member-toggle="dikste"],[data-banner-member-toggle="big dog aura"],[data-banner-member-toggle="lijpste"])::before{
- content:"";position:absolute;bottom:100%;width:17%;aspect-ratio:1.04;left:41.5%;
-}
-html:not([data-theme="osrs"]) [data-banner-member-toggle="dikste"]::before{left:17%}
-html:not([data-theme="osrs"]) [data-banner-member-toggle="lijpste"]::before{left:65%}
-html:not([data-theme="osrs"]) .banner-member-toggle>span:first-child{align-self:center;border-bottom:2px solid currentColor}
-html:not([data-theme="osrs"]) .banner-member-toggle[aria-pressed="false"]>span:first-child{border-color:transparent}

@@ -15,7 +15,7 @@ html body main :is(h2,.chem-hero h2){font-size:var(--type-section)!important;lin
 html body main :is(h3,h4,.chart-title,.table-caption strong){font-size:var(--type-heading)!important;line-height:1.25}
 html body main :is(p,li,dd){font-size:var(--type-body);line-height:1.55}
 /* Explanations and labels belong to the interface tier, not tiny footnotes. */
-html body main :is(.section-note,.notice,.api-courtesy,.panel-intro,.experimental-card p,.experimental-theme-card p,.chem-panel>p,.faq-answer,.faq-subtopic-body,.clog-deep-head p,.clog-subhead p,.beta-detail>p,.hypo-warning,.hypo-source-meta p,.nemesis-note,.nem-section-head p,.nem-time-head p,.chem-method,.rng-formula-detail>div,.clog-luck-method-body,.clog-luck-formula,.beta-luck-note){font-size:var(--type-ui)!important;line-height:1.5}
+html body main :is(.section-note,.notice,.api-courtesy,.panel-intro,.experimental-card p,.chem-panel>p,.faq-answer,.faq-subtopic-body,.clog-deep-head p,.clog-subhead p,.beta-detail>p,.hypo-warning,.hypo-source-meta p,.nemesis-note,.nem-section-head p,.nem-time-head p,.chem-method,.rng-formula-detail>div,.clog-luck-method-body,.clog-luck-formula,.beta-luck-note){font-size:var(--type-ui)!important;line-height:1.5}
 html body main :is(label,legend,.v21-member-status,.v22-goal-dialog label,.hypo-field span,.clog-member-name b,.clog-pair-names,.kc-player-head,.chem-name,.clog-luck-player-name b,.clog-luck-item-copy b,.nem-roster-head strong,.nem-external-name strong){font-size:var(--type-ui);line-height:1.4}
 /* Supplementary text uses one readable size throughout the site. */
 html body main :is(small,.eyebrow,.chart-sub,.data-chip,.data-chip b,.overview-ge-status,.player-role,.player-mantra,.side-rule,.side-badge,.overview-goal-head,.stat-box span,.side-stats span,.v22-clog-quick span,.v21-member-help,.v21-member-list em,.v21-chart-note,.v21-chart-readout,.v21-chart-legend,.table-caption>span,.cell-sub,.rank-chip,.small-value,.v22-goal-meta,.chronicle-date,.chronicle-explain,.chronicle-guide p,.chronicle-page-summary,.timeline-axis,.timeline-player,.era-note,.era-method,.era-story-date,.era-confidence,.era-player-head>span,.beta-legend,.beta-coverage,.beta-search-status,.beta-counts span,.beta-detail-heading span,.beta-detail-heading a,.beta-footnote,.beta-member-luck,.beta-luck-detail span,.beta-luck-basis span,.beta-luck-unavailable,.beta-tag,.clog-luck-filter-note,.clog-luck-kpi>span,.clog-luck-player-metric span,.clog-luck-sample,.clog-luck-individual-note,.clog-luck-impossible-summary span,.rng-formula-summary>span,.rng-formula-equation small,.clog-luck-search-head>span,.clog-luck-list-head span,.hypo-kpi span,.hypo-source-meta span,.hypo-panel-head span,.hypo-disclaimer,.nem-source,.nem-coverage-note,.nem-select-label,.nem-table-divider td,.kc-card-note,.kc-participants,.kc-lead,.kc-unknown,.kc-pie-wrap figcaption,.chem-short,.chem-stats span,.chem-credit>div,.chem-lost-item>div,.chem-share p,.news-entry time,.news-date-note,.experimental-credits,.experimental-breadcrumb,.experimental-theme-status){font-size:var(--type-meta)!important;line-height:1.45}
@@ -34,7 +34,6 @@ html body .data-actions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
 html body main .data-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
 html body main .data-chip{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%;white-space:normal}
 html body .dot{width:8px;height:8px;flex:0 0 8px;margin:0}
-html body .theme-toggle{font-size:var(--type-meta);line-height:1.4;min-height:var(--control-target)}
 html body :is(.nav-link,.nav-trigger,.osrs-menu-link){font-size:var(--type-ui);line-height:1.4}
 html body .osrs-menu-box h2{font-size:var(--type-ui);line-height:24px}
 html body .nav-badge{font-size:.625rem;line-height:1.3}
@@ -112,8 +111,6 @@ html[data-theme="osrs"] main .chronicle-page-size>span{color:#e2dbc9}
 /* Reflow follows content width; large text is never compensated by shrinking. */
 html body main{overflow-wrap:anywhere}
 html body main :is(.section-head>*,.chart-head>*,.table-caption>*,.chronicle-main,.chronicle-main>*,.news-entry>*,.clog-luck-toolbar>*,.rng-formula-equation>* ){min-width:0;max-width:100%;overflow-wrap:anywhere}
-html body .theme-toggle{gap:8px;padding-inline:8px}
-html body .theme-toggle [data-theme-choice]{flex:0 1 auto;min-width:0;white-space:nowrap}
 html body .nav-trigger{white-space:normal}
 html body .nav-trigger>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
 html body main .clog-luck-toolbar{flex-wrap:wrap}
@@ -151,28 +148,40 @@ html body main .snapshot-refresh:disabled{cursor:wait;opacity:.7}
 html[data-theme="osrs"] body main button.snapshot-refresh:hover{background:#b9a979!important;border-color:#51412b!important;text-decoration:none}
 
 html body main .data-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;padding:6px}
-html body main .overview-snapshots{display:contents}
 html body main .snapshot-refresh{width:100%;max-width:100%;min-width:0;white-space:normal}
 html body main .snapshot-refresh b{font-size:var(--type-meta)!important;line-height:1.35}
-/* Put the saved time beside its source. Give read-only stamps the full
-   row on phones and inside Stat Progress's narrow snapshot popover. */
-html body main .data-strip .snapshot-status{
- display:grid;grid-template-columns:minmax(0,1fr) auto;grid-column:1/-1;
- align-items:center;min-width:0;gap:6px;padding:4px 6px!important;
+/* Both automatic syncs stay visible in one disclosure. Keep the two
+   manual actions separate, including in the Stat Progress popover. */
+html body main .data-strip details.database-snapshots{
+ display:block;grid-column:1/-1;min-width:0;padding:0!important;
 }
+html body main .database-snapshots>summary{
+ display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:0 6px;align-items:center;
+ cursor:pointer;padding:4px 6px;list-style:none;min-height:44px;
+}
+html body main .database-snapshots>summary::-webkit-details-marker{display:none}
+html body main .database-snapshots>summary::after{
+ content:"";grid-column:2;grid-row:1/3;justify-self:center;width:6px;height:6px;
+ border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+html body main .database-snapshots[open]>summary::after{transform:rotate(225deg)}
+html body main .database-snapshots>summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+html body main .database-snapshots .snapshot-status{
+ display:grid;grid-column:1;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;min-width:0;gap:4px;padding-block:3px;
+}
+html body main .database-snapshots .snapshot-status+.snapshot-status{border-top:1px solid #826d4055}
+html body main .database-snapshots .snapshot-label{grid-template-columns:8px minmax(0,1fr);gap:4px}
+html body main .database-snapshots .snapshot-label .snapshot-name{font:inherit;margin:0}
 html body main .snapshot-status b{font-size:var(--type-meta)!important;font-weight:400;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(min-width:761px){
- html body main .overview-data-strip .snapshot-status{grid-column:auto}
-}
+html body main .database-info{border-top:1px solid #826d4099;padding:7px 8px;white-space:normal;font-size:var(--type-meta);line-height:1.45}
+html body main .database-info a{display:block;text-decoration:underline;margin-top:3px}
 @media(min-width:940px){
- html body main>.data-strip:not(.overview-data-strip){grid-template-columns:1fr 1fr minmax(308px,1.3fr)}
- html body main>.data-strip .snapshot-status{grid-column:auto}
-}
-@media(min-width:1200px){
- html body main .overview-data-strip{grid-template-columns:1fr 1fr minmax(308px,1.45fr) minmax(264px,1.25fr)}
+ html body main>.data-strip{grid-template-columns:1fr 1fr minmax(316px,1.45fr)}
+ html body main>.data-strip details.database-snapshots{grid-column:auto;align-self:start}
 }
 @media(max-width:760px){
- html body main .data-strip .snapshot-label{grid-template-columns:7px minmax(0,1fr) 12px;gap:3px}
+ html body main .data-strip button .snapshot-label{grid-template-columns:7px minmax(0,1fr) 12px;gap:3px}
  html body main .data-strip .snapshot-label,html body main .data-strip .data-chip b{font-size:clamp(10px,2.95vw,12px)!important}
 }
 html body main .chronicle-guide-item{flex-direction:column;align-items:flex-start;gap:3px}
@@ -185,3 +194,6 @@ html[data-theme="osrs"] body main .chronicle-event:is(.broadcast,.notable){backg
 html[data-theme="osrs"] body main .chronicle-event:is(.broadcast,.notable) :is(.chronicle-date,p,.chronicle-broadcast){color:#514027!important}
 
 html[data-theme="osrs"] body main .chronicle-event:is(.broadcast,.notable) :is(a,.metric-link){color:#2e5315!important}
+
+/* Overview standings medals */
+body[data-page="home"] #standingTable .rank-1{background:#68521f;color:#fff1b1}body[data-page="home"] #standingTable .rank-2{background:#414b48;color:#e7eee9}body[data-page="home"] #standingTable .rank-3{background:#533723;color:#efc79c}body[data-page="home"] #standingTable :is(.rank-1,.rank-2,.rank-3) .rank-chip{color:inherit}

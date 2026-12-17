@@ -33,7 +33,7 @@ async function run(){
   assert.deepEqual(npc('the_royal_titans'),['Eldric the Ice King','Branda the Fire Queen']);
   assert.notEqual(event('the_gauntlet').querySelector('img').getAttribute('src'),event('the_corrupted_gauntlet').querySelector('img').getAttribute('src'));
   assert(event('future_unknown_boss'));assert(!event('future_unknown_boss').querySelector('.chronicle-boss-icon'),'Unknown future bosses retain text without another NPC');
-  for(const theme of ['modern','osrs']){await w.UGExperimentalTheme.setEnabled(theme==='osrs');assert.equal(w.UGExperimentalTheme.enabled,theme==='osrs');assert(known.every(key=>event(key).querySelectorAll('.chronicle-boss-icon').length===1))}
+  w.dispatchEvent(new w.Event('ug:page-rendered'));assert.equal(d.documentElement.dataset.theme,'osrs');assert(known.every(key=>event(key).querySelectorAll('.chronicle-boss-icon').length===1));
   w.UGV21.saveMemberSelection(new Set(['lijpste']));await waitFor(()=>!event('zulrah')||event('zulrah').hidden,'player filter');
   w.UGV21.saveMemberSelection(new Set(['dikste']));await waitFor(()=>event('zulrah')&&!event('zulrah').hidden,'restored player filter');
   d.querySelector('[data-chrono-filter="drops"]').click();await waitFor(()=>!d.querySelector('[data-v21-boss]'),'item filter');assert(!d.querySelector('.chronicle-boss-icon'));
@@ -41,7 +41,7 @@ async function run(){
   const article=event('zulrah'),image=article.querySelector('.chronicle-boss-icon img');image.dispatchEvent(new w.Event('error'));
   assert(image.hidden&&article.querySelector('.chronicle-boss-icon').hidden);assert(article.querySelector('h4').textContent.includes('50 Zulrah KC'));
   assert.equal(errors.length,0,errors.join('; '));
-  console.log(`${keys.length} WOM boss NPCs, raid modes, grouped encounters, history, timing, theme/filter redraws, duplicate prevention, unknown metrics and failed-image fallback passed.`);
+  console.log(`${keys.length} WOM boss NPCs, raid modes, grouped encounters, history, timing, page and filter redraws, duplicate prevention, unknown metrics and failed-image fallback passed.`);
  }finally{dom.window.close()}
 }
 run().then(()=>process.exit(0)).catch(error=>{console.error(error);process.exit(1)});

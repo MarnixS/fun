@@ -95,6 +95,15 @@ function memberSummary(sel){const a=PLAYERS.filter(p=>sel.has(p.key));return a.l
 // keys in their original order for comparisons, exports and deep links.
 const bannerOrder=$$('[data-banner-player]').map(el=>el.dataset.bannerPlayer);
 const pickerPlayers=[...PLAYERS].sort((a,b)=>bannerOrder.indexOf(a.key)-bannerOrder.indexOf(b.key));
+// Each viewBox frames a player in the same transparent 2172 × 724
+// banner used by the header. No extra portrait downloads are needed.
+const memberViews={
+ 'poep aura':'1234 302 162 422',dikste:'528 291 160 433',
+ 'big dog aura':'758 297 159 427',lijpste:'995 293 162 431',lompste:'1478 302 172 422'
+};
+function memberModel(key){
+ return `<svg class="member-model" viewBox="${memberViews[key]}" aria-hidden="true" focusable="false"><image href="img/osrs-theme/united-gimps-cutout-banner.webp" width="2172" height="724"/></svg>`;
+}
 let pickerSeq=0;
 function renderMemberPicker(host,selection,onChange,{title='Members',subtitle='',fallback=ALL_KEYS,availability=null,compact=false}={}){
  if(typeof host==='string')host=$(host);if(!host)return;
@@ -110,7 +119,7 @@ function renderMemberPicker(host,selection,onChange,{title='Members',subtitle=''
     <button class="member-select-all" type="button">Select all</button>
    </div>
    <div class="v21-member-list" role="group">${pickerPlayers.map(p=>
-    `<label style="--pc:${p.color}"><input type="checkbox" value="${p.key}"><i aria-hidden="true"></i><span>${p.name}</span></label>`
+    `<label style="--pc:${p.color}"><input type="checkbox" value="${p.key}"><i aria-hidden="true"></i><span>${p.name}${memberModel(p.key)}</span></label>`
    ).join('')}</div>
    <div id="${helpId}" class="v21-member-help"></div>
   </fieldset>`;

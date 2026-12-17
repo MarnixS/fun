@@ -1,15 +1,22 @@
-"""Save one Wiki price snapshot for all visitors, at most once per 12 hours."""
+"""Save one Wiki price snapshot for all visitors, once per Amsterdam noon."""
 import json
 import math
 import time
 import urllib.request
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / 'docs/data/ge-prices.json'
-INTERVAL_SECONDS = 12 * 60 * 60
+AMSTERDAM = ZoneInfo('Europe/Amsterdam')
 SOURCE_URL = 'https://prices.runescape.wiki/api/v1/osrs/latest'
 USER_AGENT = 'United Gimps shared price snapshot (https://ugimps.com/; https://github.com/MarnixS/fun)'
+
+
+def price_day(timestamp):
+    """The same price day runs from one local noon to the next, even at DST changes."""
+    return (datetime.fromtimestamp(timestamp, AMSTERDAM) - timedelta(hours=12)).date()
 
 
 def save(path, snapshot):
@@ -23,11 +30,14 @@ def refresh(path=SNAPSHOT, now=None, opener=urllib.request.urlopen):
     if path.exists():
         saved = json.loads(path.read_text())
         checked = max(saved.get('fetchedAt', 0), saved.get('attemptedAt', 0)) / 1000
-        if checked > 0 and now - checked < INTERVAL_SECONDS:
-            print('The previous price check is under 12 hours old; no Wiki request.')
+        if checked > 0 and price_day(checked) >= price_day(now):
+            if saved.get('refreshIntervalHours') != 24:
+                saved['refreshIntervalHours'] = 24
+                save(path, saved)
+            print('Prices have already been checked since the last Amsterdam noon.')
             return False
         # Record the attempt before contacting the Wiki. A failed request keeps
-        # the previous prices and is also limited to one attempt per 12 hours.
+        # the previous prices and successful sync time.
         saved['attemptedAt'] = int(now * 1000)
         save(path, saved)
 
@@ -50,12 +60,12 @@ def refresh(path=SNAPSHOT, now=None, opener=urllib.request.urlopen):
         'version': 1,
         'fetchedAt': int(now * 1000),
         'attemptedAt': int(now * 1000),
-        'refreshIntervalHours': 12,
+        'refreshIntervalHours': 24,
         'source': SOURCE_URL,
         'data': data,
     }
     save(path, snapshot)
-    print(f'Saved Wiki prices for {len(data)} items; next refresh after 12 hours.')
+    print(f'Saved Wiki prices for {len(data)} items. Next refresh is scheduled for noon in Amsterdam.')
     return True
 
 

@@ -10,7 +10,7 @@ The approved cohesive banner supplies the composition: five large players and th
 
 The WebP uses quality 95 without resampling. Its alpha is byte-identical to the generated PNG. The alpha has genuinely empty areas and soft edges. Visual QA composited the asset over the actual stone material; the result has no courtyard rectangle or old columns. All five players, five pets, ten side characters and complete wordmark are present. The final pass used explicit original coordinates to preserve relative placement.
 
-The shared header and theme bootstrap select this same transparent asset before scripts and after theme toggles. Modern restores its existing banner and dimensions. The cohesive layout uses 110% width and a centred −5% offset. This crops the empty margins while keeping the solid foreground inside the frame: visible alpha above 128 occupies x=108..2049, inside the retained x=98.7..2073.3 window. The page stone remains visible through the banner. Phone headers use the available screen width; desktop headers align with the existing content allocation. The original 3:1 aspect ratio prevents layout shifts from source dimensions.
+The shared header uses the transparent asset directly before scripts run. The cohesive layout uses 110% width and a centred −5% offset. This crops the empty margins while keeping the solid foreground inside the frame: visible alpha above 128 occupies x=108..2049, inside the retained x=98.7..2073.3 window. The page stone remains visible through the banner. Phone headers use the available screen width; desktop headers align with the existing content allocation. The original 3:1 aspect ratio prevents layout shifts from source dimensions.
 
 ## Generation
 
@@ -45,5 +45,5 @@ Deliver one transparent foreground asset with the exact original arrangement. No
 
 ## Verification
 
-Generated-page and local-resource checks cover all 22 routes in both public and compatibility forms. Existing theme tests check the new asset and its dimensions, Modern restoration, saved choices, asynchronous loading and return to Old School. Header simulation, player-image restoration, navigation and clean-route checks also run. PNG-to-WebP QA checks dimensions and exact alpha preservation. Managed browser QA was unavailable; the art composite is a visual asset check rather than a screenshot of the rendered site.
+Generated-page and local-resource checks cover all routes in both public and compatibility forms. Tests verify the dimensions, original portraits, navigation and clean routes. They also cover returning visitors with an obsolete appearance preference. PNG-to-WebP QA checks dimensions and exact alpha preservation. Managed browser QA was unavailable; the art composite is a visual asset check rather than a screenshot of the rendered site.
 

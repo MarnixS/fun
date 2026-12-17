@@ -21,13 +21,18 @@ committed; the normal site build does not require Pillow. Run
 
 After each functional change, run the relevant tests before proceeding. `node scripts/run_site_audit.js audit_cleanup_runtime.js` runs a browser-DOM audit with its own static server; the same runner supports the other `audit_*.js` scripts.
 
-Prices come from one shared `docs/data/ge-prices.json` snapshot. The scheduled
-GitHub workflow checks its age hourly and contacts the Wiki only when at least
-12 hours have elapsed. Failed refreshes keep the last saved snapshot. Visitors
-read the committed file from GitHub and retain it in their browser between page
-visits; they never contact the Wiki price API. Reading the latest commit avoids
-depending on a Pages rebuild for workflow-generated data commits. GitHub may
-delay scheduled runs, so prices can remain older than 12 hours until a run succeeds.
+The daily workflow in `.github/workflows/collection-log-refresh.yml` runs at
+12:00 Europe/Amsterdam. It saves Wiki GE prices, refreshes the Collection Log
+item database and all five members, then updates value history and publishes a
+single shared summary. The price-only workflow remains available on demand.
+A failed source keeps its last successful data and timestamp. Scheduled runs
+can start late. The two visible times in the shared disclosure show actual
+syncs in each visitor's time zone.
+
+The price cache rolls over at Amsterdam noon, including on 23- and 25-hour
+days. Pages that use individual prices load the saved `docs/data/ge-prices.json`
+snapshot from GitHub. Visitors never contact the Wiki API. The Overview reads
+both timestamps from the lightweight site summary.
 
 Time Records reads saved WOM snapshots through the shared store. Its pure model
 finds the largest observed gain within rolling 1/7/30/90/180/365-day windows;

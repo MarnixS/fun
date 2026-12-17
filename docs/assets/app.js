@@ -1,17 +1,11 @@
 (async()=>{
 'use strict';
-// Modern portrait data is loaded by the theme controller only when selected.
-function portraitFor(p){
- // The HTML starts in Old School even if its theme script is slow or unavailable.
- if(document.documentElement.dataset.theme==='osrs')return 'img/osrs-theme/players/'+p.key.replace(/ /g,'-')+'.png';
- return window.UGExperimentalTheme?.playerImage(p.key,p.portrait)||p.portrait;
-}
 const PLAYERS=[
- {key:'dikste',name:'Dikste',core:true,color:'#a99bb8',portrait:'img/dikste.webp',role:'eyyy',mantra:''},
- {key:'big dog aura',name:'Big Dog Aura',core:true,color:'#e6ad43',portrait:'img/bigdog.webp',role:'wuu2',mantra:''},
- {key:'lijpste',name:'Lijpste',core:true,color:'#d94ff0',portrait:'img/lijpste.webp',role:'moi eem',mantra:''},
- {key:'poep aura',name:'Poep Aura',core:false,color:'#d77878',portrait:'img/poep-aura.png',role:'crab enjoyer',mantra:''},
- {key:'lompste',name:'Lompste',core:false,color:'#f0eee8',portrait:'img/lompste.png',role:'eoc pl0x',mantra:''}
+ {key:'dikste',name:'Dikste',core:true,color:'#a99bb8',portrait:'img/osrs-theme/players/dikste.png',role:'eyyy',mantra:''},
+ {key:'big dog aura',name:'Big Dog Aura',core:true,color:'#e6ad43',portrait:'img/osrs-theme/players/big-dog-aura.png',role:'wuu2',mantra:''},
+ {key:'lijpste',name:'Lijpste',core:true,color:'#d94ff0',portrait:'img/osrs-theme/players/lijpste.png',role:'moi eem',mantra:''},
+ {key:'poep aura',name:'Poep Aura',core:false,color:'#d77878',portrait:'img/osrs-theme/players/poep-aura.png',role:'crab enjoyer',mantra:''},
+ {key:'lompste',name:'Lompste',core:false,color:'#f0eee8',portrait:'img/osrs-theme/players/lompste.png',role:'eoc pl0x',mantra:''}
 ];
 const PERIODS={7:'1 week',30:'1 month',90:'3 months',180:'6 months',365:'1 year'};
 const WKEY='ug-v20-wom-cache',TKEY='ug-v20-temple-cache';
@@ -55,7 +49,7 @@ function womLatestAt(profiles=state.profiles){return Math.max(0,...Object.values
 function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.profiles||{};state.gains=doc.gains||{};state.snapshots=doc.snapshots||doc.history||{};state.achievements=doc.achievements||{};state.womFetchedAt=+(doc.fetchedAt||doc.savedAt||0);state.womSourceLatestAt=+(doc.sourceLatestAt||womLatestAt(state.profiles));state.fullWom=true;return true}
 async function loadWomSaved(){const doc=await window.UGV21.loadWom();return applyWomDoc(doc)?'saved baseline':'no saved WOM data'}
 async function loadSiteSummarySaved(){
- const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;
+ const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;state.priceSummary=summary.mast?.ge;
  const wom=summary.wom||{};window.UGV21.historicalSources?.(wom);state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
  state.temple=summary.temple||null;state.templeShared=state.temple;
  try{if(localStorage.getItem('ug-temple-version')){const local=await window.UGTempleStore.latest(null);if(local?._browserOverride){state.temple=local;state.fullTemple=true}}}catch{}
@@ -174,7 +168,25 @@ function bindCommon(){$$('[data-reload-temple]').forEach(b=>{b.textContent='Rest
 let mastPrices=null;
 async function loadMastPrices(){mastPrices=await window.UGPrices.load();renderPriceFreshness();return mastPrices}
 function mastItemPrice(id){return window.UGPrices.price(id)}
-function renderPriceFreshness(){const live=window.UGPrices.status(),saved=state.mastSummary?.mast?.ge||{},checkedAt=live.available?live.checkedAt:+saved.checkedAt||0,sourceLatestAt=live.available?live.sourceLatestAt:+saved.sourceLatestAt||0,available=live.available||checkedAt>0,stale=available&&Date.now()-checkedAt>=12*60*60*1000;$$('[data-ge-freshness]').forEach(x=>{const stamp=$('b',x),dot=$('.dot',x);if(stamp){stamp.textContent=available?dateTime(checkedAt):'unavailable';if(dot)dot.className='dot '+(available&&!stale?'ok':stale?'bad':'')}else x.textContent=!available?'GE prices · unavailable':(stale?'Stale GE prices · ':'GE prices · ')+(sourceLatestAt?'latest quote '+dateTime(sourceLatestAt):'source date unavailable');x.title=available?`Shared Wiki price snapshot. Last refresh ${dateTime(checkedAt)}. Automatic refresh at most once every 12 hours. ${sourceLatestAt?'Latest quote '+dateTime(sourceLatestAt)+'. Individual item quote times vary.':'Item quote source date unavailable.'}`:'Shared Wiki price snapshot, refreshed automatically at most once every 12 hours.';x.dataset.stale=String(stale)})}
+function renderPriceFreshness(){
+ const live=window.UGPrices.status(),saved=state.priceSummary||{};
+ // Visiting a page with yesterday's cached quotes must not roll back a
+ // newer successful sync already advertised by the site summary.
+ const latest=live.available&&live.checkedAt>=(+saved.checkedAt||0)?live:saved;
+ const checkedAt=Number(latest.checkedAt),valid=checkedAt>0&&Number.isFinite(+new Date(checkedAt));
+ const stale=valid&&window.UGPrices.isDue(checkedAt);
+ $$('[data-ge-freshness]').forEach(x=>{
+  const stamp=$('time',x);
+  stamp.textContent=valid?dateTime(checkedAt):'Unavailable';
+  if(valid)stamp.dateTime=new Date(checkedAt).toISOString();
+  else stamp.removeAttribute('datetime');
+  $('.dot',x).className='dot '+(!valid?'warn':stale?'bad':'ok');
+  x.title='GE prices from the OSRS Wiki. Scheduled daily at 12:00 Amsterdam time.'+
+   (valid?' Last sync '+dateTime(checkedAt)+'.':'')+
+   (latest.sourceLatestAt?' Latest quote '+dateTime(latest.sourceLatestAt)+'. Individual quote times vary.':'');
+  x.dataset.stale=String(stale);
+ });
+}
 window.addEventListener('ug:prices-updated',()=>{renderPriceFreshness();if(state.fullTemple)renderLatestItem();else renderMastSummary();if(document.body.dataset.page==='chronicle')renderChronicle()});
 function mastMoney(n){if(!Number.isFinite(+n)||+n<=0)return'—';n=+n;return n>=1e9?(n/1e9).toFixed(2)+'b':n>=1e6?(n/1e6).toFixed(2)+'m':n>=1e3?(n/1e3).toFixed(2)+'k':fmt(n)}
 function renderMastSummary(summary=state.mastSummary){
@@ -186,16 +198,16 @@ function renderMastSummary(summary=state.mastSummary){
  const lp=li?playerByKey(li.key):null,itemLabel=li?(li.repeatDrop&&li.currentCount>1?`${li.name} · #${fmt(li.currentCount)}`:li.name):'';
  $$('[data-mast-drop]').forEach(x=>x.innerHTML=li?window.UGV21.itemLink(li.id,itemLabel):'No recent item activity');
  $$('[data-mast-drop-sub]').forEach(x=>x.textContent=li?`${dateOnly(li.date)} · ${li.player}`:'No qualifying item events');
- $$('[data-mast-drop-avatar]').forEach(x=>{if(lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-drop-avatar]').forEach(x=>{if(lp?.portrait){x.src=lp.portrait;x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-drop-icon]').forEach(x=>{if(li){x.src=`https://static.runelite.net/cache/item/icon/${li.id}.png`;x.hidden=false}else x.hidden=true});
  const levelPlayer=ll?playerByKey(ll.key):null;
  $$('[data-mast-level]').forEach(x=>x.textContent=ll?`${fmt(ll.level)} ${nice(ll.metric)}`:'No recorded level yet');
  $$('[data-mast-level-sub]').forEach(x=>x.textContent=ll?`${dateOnly(ll.date)} · ${ll.player}`:'No saved level history');
- $$('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.dataset.modernSrc=levelPlayer.portrait;x.src=portraitFor(levelPlayer);x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.src=levelPlayer.portrait;x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-level-skill-icon]').forEach(x=>{const src=ll?window.UGV21.skillIconUrl?.(ll.metric):'';if(src){x.src=src;x.alt=nice(ll.metric);x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  const winners=(w.winners||[]).map(row=>({...row,p:playerByKey(row.key)})).filter(x=>x.p),best=Number.isFinite(+w.best)?+w.best:null,label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===PLAYERS.length?'All accounts tied':winners.map(x=>x.p.name).join(' & ');
  $$('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
- $$('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(portraitFor(p))}" data-modern-src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
+ $$('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
  $$('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
  $$('[data-mast-weekly-sub]').forEach(x=>{x.textContent=`Last 7 days${best>0&&winners.length?' · '+winners.map(x=>x.p.name).join(' & '):''}`;x.title=winners.map(x=>x.start&&x.end?`${x.p.name}: ${dateOnly(x.start)} – ${dateOnly(x.end)}`:'').filter(Boolean).join('; ')});
  const vals=(cv.byPlayer||[]).map(v=>({...v,p:playerByKey(v.key)})).filter(v=>v.p&&v.value>0),total=+cv.total||0,slots=$$('[data-mast-value]');
@@ -212,7 +224,7 @@ function ensureSixMast(){
 function renderWeeklyLeader(){
  const rows=PLAYERS.map(p=>{const node=state.gains?.week?.[p.key]?.data?state.gains.week[p.key]:derivedGain(p.key,7),xp=node?.data?.skills?.overall?.experience?.gained;return{p,node,xp}}).filter(x=>typeof x.xp==='number'&&Number.isFinite(x.xp)&&x.xp>=0),best=rows.length?Math.max(...rows.map(x=>x.xp)):null,winners=rows.filter(x=>x.xp===best),label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===5?'All accounts tied':winners.map(x=>x.p.name).join(' & '),periods=winners.map(x=>`${x.p.name}: ${dateOnly(x.node.startsAt||x.node.start)} – ${dateOnly(x.node.endsAt||x.node.end)}`);
  $$('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
- $$('[data-mast-weekly-avatars]').forEach(x=>{const avatars=best>0?winners.filter(x=>x.p.portrait):[];x.hidden=!avatars.length;x.innerHTML=avatars.map(({p})=>`<img class="mast-player-avatar" src="${esc(portraitFor(p))}" data-modern-src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');$$('img',x).forEach(img=>img.onerror=()=>{img.hidden=true})});
+ $$('[data-mast-weekly-avatars]').forEach(x=>{const avatars=best>0?winners.filter(x=>x.p.portrait):[];x.hidden=!avatars.length;x.innerHTML=avatars.map(({p})=>`<img class="mast-player-avatar" src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');$$('img',x).forEach(img=>img.onerror=()=>{img.hidden=true})});
  $$('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
  $$('[data-mast-weekly-sub]').forEach(x=>{x.textContent=`Last 7 days${best>0?' · '+winners.map(x=>x.p.name).join(' & '):''}${rows.length<5?' · '+rows.length+'/5 accounts':''}`;x.title=periods.join('; ')});
 }
@@ -245,7 +257,7 @@ function renderLatestItem(){
  const dr=saved?{...saved,itemId:saved.id}:chronicleDropEvents().filter(e=>e.date>0).sort(window.UGHistory.compareEvents)[0],dp=dr?playerByKey(dr.key):null;
  $$('[data-mast-drop]').forEach(x=>x.innerHTML=dr?window.UGV21.itemLink(dr.itemId,dr.repeatDrop&&dr.currentCount>1?`${dr.name} · #${fmt(dr.currentCount)}`:dr.name):'No recent item activity');
  $$('[data-mast-drop-sub]').forEach(x=>x.textContent=dr?`${dateOnly(dr.date)} · ${dr.player||'Group'}`:'No qualifying item events');
- $$('[data-mast-drop-avatar]').forEach(x=>{if(dp?.portrait){x.dataset.modernSrc=dp.portrait;x.src=portraitFor(dp);x.alt=dp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-drop-avatar]').forEach(x=>{if(dp?.portrait){x.src=dp.portrait;x.alt=dp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-drop-icon]').forEach(x=>{if(dr){x.src=`https://static.runelite.net/cache/item/icon/${dr.itemId}.png`;x.hidden=false}else x.hidden=true});
 }
 function renderMast(){
@@ -261,11 +273,11 @@ function renderMast(){
  const lv=summary?.latestLevel||latestRecordedLevel(),lp=lv?playerByKey(lv.key):null;
  $$('[data-mast-level]').forEach(x=>x.textContent=lv?`${fmt(lv.level)} ${nice(lv.metric)}`:'No recorded level yet');
  $$('[data-mast-level-sub]').forEach(x=>x.textContent=lv?`${dateOnly(lv.date)} · ${lv.player}`:'No saved level history');
- $$('[data-mast-level-icon]').forEach(x=>{if(lv&&lp?.portrait){x.dataset.modernSrc=lp.portrait;x.src=portraitFor(lp);x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
+ $$('[data-mast-level-icon]').forEach(x=>{if(lv&&lp?.portrait){x.src=lp.portrait;x.alt=lp.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-level-skill-icon]').forEach(x=>{const src=lv?window.UGV21.skillIconUrl?.(lv.metric):'';if(!src){x.onload=x.onerror=null;x.hidden=true;x.removeAttribute('src');x.alt='';return}let retried=false;x.onload=()=>{x.hidden=false};x.onerror=()=>{if(!retried){retried=true;x.src=src+(src.includes('?')?'&':'?')+'retry=1'}else x.hidden=true};x.alt=nice(lv.metric);x.hidden=false;x.src=src});
  renderWeeklyLeader();renderMastValue();renderPriceFreshness()
 }
-function cardFor(p,side=false){const o=overall(p.key),ehp=currentComputed(p.key,'ehp'),ehb=currentComputed(p.key,'ehb'),raid=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert'].reduce((n,b)=>n+(currentBoss(p.key,b)||0),0),synced=syncedKeys().includes(p.key);if(side)return `<article class="side-card" style="--pc:${p.color}"><img src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="side-rule">${p.role} · ${synced?'WOM + Temple':'WOM; Collection Log unavailable'}</div><div class="side-stats"><div><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div><span>${window.UGV21.summaryMetric('EHP')} / ${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehp)} / ${fmt1(ehb)}</b></div></div><span class="side-badge">${synced?'Collection Log included in current group totals':'Collection Log unknown, not counted as zero'}</span></div></article>`;return `<article class="player-card" data-player-key="${p.key}" style="--pc:${p.color}"><div class="player-card-head"><img class="player-portrait" src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="player-role">${p.role}</div></div></div><div class="stat-grid"><div class="stat-box"><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHP')}</span><b>${fmt1(ehp)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehb)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Raid KC')}</span><b>${fmt(raid)}</b></div></div></article>`}
+function cardFor(p,side=false){const o=overall(p.key),ehp=currentComputed(p.key,'ehp'),ehb=currentComputed(p.key,'ehb'),raid=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert'].reduce((n,b)=>n+(currentBoss(p.key,b)||0),0),synced=syncedKeys().includes(p.key);if(side)return `<article class="side-card" style="--pc:${p.color}"><img src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="side-rule">${p.role} · ${synced?'WOM + Temple':'WOM; Collection Log unavailable'}</div><div class="side-stats"><div><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div><span>${window.UGV21.summaryMetric('EHP')} / ${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehp)} / ${fmt1(ehb)}</b></div></div><span class="side-badge">${synced?'Collection Log included in current group totals':'Collection Log unknown, not counted as zero'}</span></div></article>`;return `<article class="player-card" data-player-key="${p.key}" style="--pc:${p.color}"><div class="player-card-head"><img class="player-portrait" src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="player-role">${p.role}</div></div></div><div class="stat-grid"><div class="stat-box"><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHP')}</span><b>${fmt1(ehp)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehb)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Raid KC')}</span><b>${fmt(raid)}</b></div></div></article>`}
 function renderOverview(){const ps=selectedPlayers(),pc=$('#playerCards'),scope=$('[data-overview-members]');
  if(scope)scope.textContent=ps.length===PLAYERS.length?'All five members':ps.length+' of '+PLAYERS.length+' members';
  if(pc)pc.innerHTML=ps.map(p=>cardFor(p)).join('');renderStanding();renderGainCards()}
@@ -426,7 +438,7 @@ function renderGoals(){
  };
  h.innerHTML=selectedPlayers().map(p=>{
   const goals=trackerGoals(p).map(g=>({...g,player:p.key}));
-  return `<article class="goal-card ${p.core?'':'side'}" data-goal-player="${p.key}" style="--pc:${p.color}"><div class="goal-head"><img src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt=""><h3>${p.name}</h3></div>${goals.slice(0,4).map(line).join('')}${goals.length>4?`<details data-goal-player="${p.key}"${expanded.has(p.key)?' open':''}><summary>Show ${goals.length-4} more goals</summary>${goals.slice(4).map(line).join('')}</details>`:''}${goals.length?'':'<div class="muted">Not enough data for suggested goals.</div>'}</article>`;
+  return `<article class="goal-card ${p.core?'':'side'}" data-goal-player="${p.key}" style="--pc:${p.color}"><div class="goal-head"><img src="${p.portrait}" alt=""><h3>${p.name}</h3></div>${goals.slice(0,4).map(line).join('')}${goals.length>4?`<details data-goal-player="${p.key}"${expanded.has(p.key)?' open':''}><summary>Show ${goals.length-4} more goals</summary>${goals.slice(4).map(line).join('')}</details>`:''}${goals.length?'':'<div class="muted">Not enough data for suggested goals.</div>'}</article>`;
  }).join('');
 }
 function chronicleEventLink(e){if(e.type==='drop')return window.UGV21.itemLink(e.itemId,e.historicalLog?`${e.name} · ${fmt(e.recordedCount)} logged`:e.repeatDrop&&e.currentCount>1?`${e.name} · #${fmt(e.currentCount)}`:e.name);const data=snapData(e.key)||{},kind=e.metric in (data.skills||{})?(e.metric==='overall'&&/total level/i.test(e.name)?'level':'skill'):e.metric in (data.bosses||{})?'boss':e.metric in (data.activities||{})?'activity':e.metric in (data.computed||{})?'computed':null;return kind?window.UGV21.metricLink(kind,e.metric,e.name,e.type!=='level'):esc(e.name)}
@@ -513,7 +525,7 @@ function renderActivityEras(){
  ${e.notes.map(n=>`<p class="section-note">${esc(n)}</p>`).join('')}</details>
  <div class="grid grid-2"><div><h4>Skill gains</h4>${e.skillsRanked.length?`<ul>${e.skillsRanked.map(x=>`<li>${window.UGV21.metricLink('skill',x.key)}: +${fmt(x.xp)} XP${x.levels?` · +${x.levels} levels`:''}${x.key==='hitpoints'?' · along for the ride':x.overlap?' · shared with another grind':''}</li>`).join('')}</ul>`:'No XP gained.'}</div><div><h4>Boss kills</h4>${e.bossesRanked.length?`<ul>${e.bossesRanked.map(x=>`<li>${window.UGV21.metricLink('boss',x.key)}: +${fmt(x.kc)} KC</li>`).join('')}</ul>`:'No boss kills.'}</div></div></details>`;
  host.innerHTML=`<div class="timeline-range" role="group" aria-label="Timeline time range">${timelineRanges.map(([value,label])=>`<button type="button" data-timeline-range="${value}" aria-pressed="${value===timelineRange}">${label}</button>`).join('')}</div><p class="section-note">${dateOnly(start)} – ${dateOnly(end)} · up to the latest group update. Pick a chapter to see the gains. Stripes mark gaps in the adventure log.</p>${timeline}<div class="era-controls"><label for="eraResolution">Chapter size</label> <select id="eraResolution"><option value="7">Weekly</option><option value="14">Fortnightly</option><option value="28">Monthly</option></select><p class="section-note">Latest adventures first. Sticking with a grind joins nearby chapters together.</p></div>
- <div class="era-details">${data.map(({p,eras})=>{const recent=[...eras].reverse();return `<section class="era-lane era-player card card-pad"><div class="era-player-head"><img src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt=""><h3>${p.name}</h3><span>${eras.length} chapters</span></div>${recent.length?recent.slice(0,3).map(period).join(''):'This adventure needs a few more updates.'}${recent.length>3?`<details class="era-older"><summary>Show ${recent.length-3} earlier chapters for ${p.name}</summary>${recent.slice(3).map(period).join('')}</details>`:''}</section>`}).join('')}</div>
+ <div class="era-details">${data.map(({p,eras})=>{const recent=[...eras].reverse();return `<section class="era-lane era-player card card-pad"><div class="era-player-head"><img src="${p.portrait}" alt=""><h3>${p.name}</h3><span>${eras.length} chapters</span></div>${recent.length?recent.slice(0,3).map(period).join(''):'This adventure needs a few more updates.'}${recent.length>3?`<details class="era-older"><summary>Show ${recent.length-3} earlier chapters for ${p.name}</summary>${recent.slice(3).map(period).join('')}</details>`:''}</section>`}).join('')}</div>
  <details class="era-method"><summary>How we read the adventure log</summary><p>Inactive means no XP or boss KC gained between updates. You might still have been bankstanding, questing or hanging out. Missing chapters mean the log is patchy, not that you were inactive.</p><p>Boss kills use activity-specific WOM ironman efficiency rates: raid completions carry more weight than quick kills. Skills use a frozen XP-rate schedule, rather than changes in EHP that can be affected by bonus XP and rate revisions. These are comparison weights, not a measurement of hours played.</p><p>Hitpoints is supporting XP. Combat plausibly accompanying bossing or Slayer is discounted, with excess combat XP retained. Task-only bosses overlap with Slayer; skilling bosses overlap with their primary skill. These overlap allowances are estimates, not proof of how each XP point was earned.</p><p>A named focus needs at least 60% of the weight. Otherwise a category needs 65% to be called varied skilling, varied bossing or combat training; the rest is mixed activity. A gap over 21 days prevents a continuous-grind claim. Quests, bankstanding and untracked activities cannot be reconstructed.</p><p><a href="https://wiseoldman.net/ehb/ironman" target="_blank" rel="noopener">WOM boss rates</a> · <a href="https://wiseoldman.net/ehp/ironman" target="_blank" rel="noopener">WOM skill rates</a> · <a href="activity-model.md" target="_blank" rel="noopener">Model assumptions and sources</a></p></details>`;
  host.querySelectorAll('[data-timeline-range]').forEach(b=>b.onclick=()=>{timelineRange=b.dataset.timelineRange;renderActivityEras();host.querySelector(`[data-timeline-range="${timelineRange}"]`).focus()});
  host.querySelectorAll('[data-era-target]').forEach(b=>b.onclick=()=>{const detail=document.getElementById(b.dataset.eraTarget);if(!detail)return;detail.open=true;const older=detail.closest('.era-older');if(older)older.open=true;detail.scrollIntoView?.({block:'center',behavior:'smooth'});detail.querySelector('summary').focus()});

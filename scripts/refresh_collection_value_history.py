@@ -3,7 +3,7 @@
 
 Backfill uses repository versions of temple-clog.json as ownership snapshots and
 OSRS Wiki one-year price series as the contemporaneous market-value source.
-After the one-time backfill, weekly runs append the current saved valuation only.
+After the one-time backfill, daily runs append the current saved valuation only.
 """
 import argparse
 import concurrent.futures

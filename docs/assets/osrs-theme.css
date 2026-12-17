@@ -36,7 +36,6 @@ html[data-theme="osrs"] .group-banner{border:0;box-shadow:none}
 .osrs-header-title{display:none}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"]{position:relative}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"]>.wrap{width:100%}
-html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .theme-toolbar,
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .mast-status{position:relative;z-index:2}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .mast-status{width:var(--osrs-content-width);margin-inline:auto}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .banner-home-link{display:block}
@@ -103,11 +102,11 @@ html[data-theme="osrs"] main.wrap::after{top:auto;bottom:-24px;background-image:
 html[data-theme="osrs"] main :is(h2,h3,h4,h5){color:#352613;font-family:OSRSPetrock,Georgia,serif;font-weight:400;text-shadow:none}
 html[data-theme="osrs"] main h2{font-size:var(--type-section)}
 html[data-theme="osrs"] main :is(p,small,b,strong,span,em,label,time,td,th){color:inherit}
-html[data-theme="osrs"] main :is(.muted,.section-note,.eyebrow,.chart-sub,.panel-intro,.chem-hero>p,.chem-panel>p,.experimental-intro,.experimental-card p,.experimental-theme-card p,.clog-deep-head p,.faq-answer,.faq-subtopic-meta,.v21-member-help,.api-courtesy,.v21-chart-note,.section>p,.beta-intro p,.news-entry time){color:#51432d!important}
+html[data-theme="osrs"] main :is(.muted,.section-note,.eyebrow,.chart-sub,.panel-intro,.chem-hero>p,.chem-panel>p,.experimental-intro,.experimental-card p,.clog-deep-head p,.faq-answer,.faq-subtopic-meta,.v21-member-help,.api-courtesy,.v21-chart-note,.section>p,.beta-intro p,.news-entry time){color:#51432d!important}
 html[data-theme="osrs"] main :is(.eyebrow,.section-note){font-family:Arial,sans-serif}
 html[data-theme="osrs"] main a{color:#325d10}
 html[data-theme="osrs"] main a:hover{text-decoration:underline}
-html[data-theme="osrs"] main :is(.card,.table-card,.player-card,.side-card,.gain-card,.kpi,.goal-card,.pair-card,.contrib-card,.category-card,.drop-card,.time-card,.time-shell,.collection-shell,.clog-deep-shell,.clog-panel,.clog-shared-summary,.clog-deep-head,.clog-subhead,.chronicle,.chronicle-guide,.chronicle-guide-item,.era-shell,.era-player,.era-controls,.activity-timeline,.faq-category,.faq-category-summary,.faq-subtopic-summary,.faq-subtopic-body,.faq-subsection,.faq-formula,.faq-equation,.faq-mini-table>div,.rng-feature-callout,.chem-hero,.chem-panel,.chem-stats>div,.chem-lost-item,.chem-method,.experimental-card,.experimental-theme-card,.v21-member-picker,.v21-member-fieldset,.v22-ownership-rules,.v22-rules-grid,.v22-player-goal,.v22-player-goal-head,.developer-card,.news-entry,.period-bar,.data-strip,.data-chip,.notice,.beta-intro,.beta-toolbar,.beta-legend,.beta-footnote,.kc-boss-card,.kc-summary,.kc-empty,.overview-goal){background:rgba(89,64,28,.07)!important;background-image:none!important;color:#21190e!important;border-color:#826d40!important;box-shadow:none!important;border-radius:0}
+html[data-theme="osrs"] main :is(.card,.table-card,.player-card,.side-card,.gain-card,.kpi,.goal-card,.pair-card,.contrib-card,.category-card,.drop-card,.time-card,.time-shell,.collection-shell,.clog-deep-shell,.clog-panel,.clog-shared-summary,.clog-deep-head,.clog-subhead,.chronicle,.chronicle-guide,.chronicle-guide-item,.era-shell,.era-player,.era-controls,.activity-timeline,.faq-category,.faq-category-summary,.faq-subtopic-summary,.faq-subtopic-body,.faq-subsection,.faq-formula,.faq-equation,.faq-mini-table>div,.rng-feature-callout,.chem-hero,.chem-panel,.chem-stats>div,.chem-lost-item,.chem-method,.experimental-card,.v21-member-picker,.v21-member-fieldset,.v22-ownership-rules,.v22-rules-grid,.v22-player-goal,.v22-player-goal-head,.developer-card,.news-entry,.period-bar,.data-strip,.data-chip,.notice,.beta-intro,.beta-toolbar,.beta-legend,.beta-footnote,.kc-boss-card,.kc-summary,.kc-empty,.overview-goal){background:rgba(89,64,28,.07)!important;background-image:none!important;color:#21190e!important;border-color:#826d40!important;box-shadow:none!important;border-radius:0}
 html[data-theme="osrs"] main :is(.table-caption,.chart-head,.player-card-head,.goal-head,.faq-subtopic-summary,.faq-category-kicker,.clog-deep-head,.clog-subhead,.v22-player-goal-head,.v22-rules-head){background:rgba(74,56,31,.13)!important;color:#352613!important;border-color:#826d40!important}
 html[data-theme="osrs"] main :is(.stat-box,.side-kpi,.chem-name,.chem-credit,.chronicle-toolbar,.chronicle-main,.chronicle-event,.clog-category-row,.clog-member-row,.clog-pair-row,.clog-member-coverage,.clog-pair-sim,.news-archive-links a,.experimental-breadcrumb,.timeline-legend,.chem-share,.chem-coverage,.chem-band,.clog-thin-bar,.overlap-strip){color:#352613!important;border-color:#826d40!important;background-color:transparent}
 html[data-theme="osrs"] main :is(.stat-box,.side-kpi,.chem-name){background:rgba(74,56,31,.1)!important}
@@ -182,7 +181,6 @@ html[data-theme="osrs"] main .chem-discovery :is(strong,small,span,em){color:#ff
 html[data-theme="osrs"] main .chem-world{background:#000;color:#90c040;border-color:#382418}
 html[data-theme="osrs"] main .chem-world.selected{background:#646464;color:#fff;box-shadow:none}
 html[data-theme="osrs"] main .chem-world :is(b,small){color:inherit!important}
-html[data-theme="osrs"] main .experimental-theme-card{border:2px solid #6e5831!important}
 html[data-theme="osrs"] main .experimental-card h3{font-family:OSRSPetrock,Georgia,serif}
 html[data-theme="osrs"] main .experimental-credits{color:#51432d}
 html[data-theme="osrs"] main .experimental-credits summary{color:#352613}

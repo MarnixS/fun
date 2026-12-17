@@ -1,3 +1,19 @@
 <button type="button" class="data-chip snapshot-refresh" data-wom-status data-refresh-wom aria-label="Refresh stats via WOM" title="Refresh stats via WOM"><span class="snapshot-label"><i class="dot" aria-hidden="true"></i><span class="snapshot-name">Levels &amp; KC snapshot</span><span aria-hidden="true">↻</span></span><b>loading…</b></button>
 <button type="button" class="data-chip snapshot-refresh" data-temple-status data-refresh-temple aria-label="Update Collection Log via Temple" title="Update Collection Log via Temple"><span class="snapshot-label"><i class="dot" aria-hidden="true"></i><span class="snapshot-name">Collection Log snapshot</span><span aria-hidden="true">↻</span></span><b>loading…</b></button>
-<div class="data-chip snapshot-status" data-catalog-status aria-live="polite" title="Last successful sync of the shared Collection Log items and categories."><span class="snapshot-label"><i class="dot" aria-hidden="true"></i><span class="snapshot-name">Collection Log database</span><span aria-hidden="true">◷</span></span><b><time>loading…</time></b></div>
+<details class="data-chip database-snapshots">
+ <summary>
+  <span class="snapshot-status" data-catalog-status aria-live="polite">
+   <span class="snapshot-label"><i class="dot" aria-hidden="true"></i><span class="snapshot-name">Collection Log database</span></span>
+   <b><time>loading…</time></b>
+  </span>
+  <span class="snapshot-status" data-ge-freshness aria-live="polite">
+   <span class="snapshot-label"><i class="dot" aria-hidden="true"></i><span class="snapshot-name">GE prices</span></span>
+   <b><time>loading…</time></b>
+  </span>
+ </summary>
+ <div class="database-info">
+  Both databases are scheduled to refresh daily at 12:00 Amsterdam time.
+  The times above show the last successful sync in your time zone.
+  <a href="gim.html#value">View Collection Log value history</a>
+ </div>
+</details>

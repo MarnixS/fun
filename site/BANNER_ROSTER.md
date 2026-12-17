@@ -10,7 +10,6 @@ Poep Aura, the cat beside Dikste, the dog beside Big Dog Aura, the boar beside
 Lijpste and the EOC ghost beside Lompste. The wordmark and ten side characters
 remain in their original positions. The shared 3:1 canvas keeps the models, pets and buttons aligned. On phones the
 models scale up together while the wordmark keeps its own link to the overview.
-Modern shows its original three models and five labelled controls beneath them.
 
 `docs/assets/banner-roster.css` supplies responsive CSS clipping and offsets.
 `site/banner-layout.json` records source geometry and translations. Every
@@ -28,7 +27,8 @@ the saved filter; displayed comparison selections also update the banner.
 
 `node scripts/test_banner_roster.js` checks order, pairs, first-paint selection,
 default and saved state, selection changes, cross-tab updates, transient
-comparison scopes, storage fallback and the unchanged asset hash. Existing
-theme tests check Modern restoration. The page filters use the same order and
-colours as the header. Their Select all button resets just the member selection.
+comparison scopes, storage fallback and the unchanged asset hash.
+The page filters use the same order and colours as the header. Each name ends
+with a decorative, one-em view of the matching character in the banner. The
+views are positioned outside text flow to preserve label sizing and wrapping. Their Select all button resets just the member selection.
 The individual ownership rules are retained for reselected members.

@@ -1,21 +1,14 @@
 name: Refresh shared Wiki price snapshot
 
+# The combined daily job in collection-log-refresh.yml owns the schedule.
 on:
-  schedule:
-    - cron: '23 * * * *'
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/ge-prices.yml
-      - scripts/refresh_ge_prices.py
 
 permissions:
   contents: write
 
 concurrency:
-  group: united-gimps-ge-prices
+  group: united-gimps-shared-data
   cancel-in-progress: false
 
 jobs:
@@ -27,9 +20,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      # Early checks exit before contacting the Wiki. Hourly checks allow for
-      # delayed GitHub schedules without fetching more than once per 12 hours.
-      - name: Refresh only when the saved prices are at least 12 hours old
+      - name: Refresh prices for the current Amsterdam noon if due
         run: python scripts/refresh_ge_prices.py
       - name: Rebuild lightweight site summary
         if: always()

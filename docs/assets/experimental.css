@@ -4,12 +4,8 @@
 .experimental-card h3{margin:0;color:#e4cb8b;font:700 24px Georgia,serif}
 .experimental-card p{color:#b6a78c;font-size:13px;line-height:1.7;margin:0}
 .experimental-card .btn{margin-top:auto;align-self:flex-start;min-height:44px;font-size:13px;padding:11px 14px}
-.experimental-theme-card{padding:24px;border:1px solid #927044;background:#19120b;margin:24px 0}
-.experimental-theme-card h3{margin:5px 0 12px;font:700 27px Georgia,serif;color:#ead195}
-.experimental-theme-card p{max-width:76ch;color:#b6a78c;font-size:13px;line-height:1.7}
-.experimental-theme-status{font-size:12px!important;min-height:2em}
 .experimental-credits{margin:18px 0 0;color:var(--muted);font-size:12px;line-height:1.7}
 .experimental-credits summary{cursor:pointer;min-height:36px;color:var(--text)}
 .experimental-breadcrumb{display:flex;flex-wrap:wrap;gap:8px 12px;margin:14px 0;padding:12px 0;border-bottom:1px solid #584329;color:var(--muted);font-size:12px}
 .experimental-breadcrumb a{color:#dbc28c}
-@media(max-width:700px){.experimental-grid{grid-template-columns:1fr}.experimental-card,.experimental-theme-card{padding:17px}.experimental-theme-card h3{font-size:25px}}
+@media(max-width:700px){.experimental-grid{grid-template-columns:1fr}.experimental-card{padding:17px}}

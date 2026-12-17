@@ -18,8 +18,7 @@ owner; the saved member filter fades unselected pairs to 22% opacity. See
 [BANNER_ROSTER.md](BANNER_ROSTER.md) for layout and verification notes.
 
 The `data-osrs-header="cohesive"` marker selects the combined foreground and
-suppresses duplicate logos and companions. Modern restores its existing
-banner at 1200 × 265. The approved 1536 × 512 JPEG, original logo, legacy
+suppresses duplicate logos and companions. The approved 1536 × 512 JPEG, original logo, legacy
 courtyard image and companion sprites remain available in the project.
 
 See [CUTOUT_HEADER.md](CUTOUT_HEADER.md) for asset paths, provenance,

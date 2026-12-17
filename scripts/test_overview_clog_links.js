@@ -85,7 +85,7 @@ server.listen(0,'127.0.0.1',async()=>{
   hd.defaultView.dispatchEvent(new hd.defaultView.CustomEvent('ug:data-updated',{detail:{key:hd.defaultView.UGV21.TKEY,document:replacement}}));
   await waitFor(()=>hd.querySelector('[data-player-key="dikste"] [data-clog-metric="unlocked"] b')?.textContent==='6','replacement document uses the latest Collection Log after all data listeners');
   unavailableTheme=true;const fallback=await open('index.html');unavailableTheme=false;
-  assert.equal(fallback.dom.window.UGExperimentalTheme,undefined,'exercise a failed theme script');
+  assert(fallback.errors.some(error=>error.includes('Could not load script')),'exercise a failed header script');
   assert.equal(fallback.dom.window.document.querySelectorAll('#playerCards>.player-card').length,5);
   for(const image of fallback.dom.window.document.querySelectorAll('.player-portrait,.mast-player-avatar'))if(!image.hidden)assert(image.getAttribute('src')?.includes('img/osrs-theme/players/'),'Old School keeps original portraits when the theme script fails');
   assert(fallback.errors.every(error=>error.includes('Could not load script')),'only the deliberately failed theme request is reported');

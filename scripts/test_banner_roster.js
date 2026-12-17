@@ -39,8 +39,9 @@ for(const file of fs.readdirSync('docs').filter(f=>f.endsWith('.html'))){
  const text=fs.readFileSync('docs/'+file,'utf8'),dom=new JSDOM(text),d=dom.window.document;
  assert.deepEqual([...d.querySelectorAll('[data-banner-player]')].map(el=>el.dataset.bannerPlayer),order,file);
  assert(text.indexOf('assets/banner-roster.js')<text.indexOf('<body'),file+': saved selection applied before body paint');
+ assert.equal(d.querySelectorAll('.database-snapshots summary [data-ge-freshness] time').length,d.querySelectorAll('[data-temple-status]').length,file+' has a GE price time in the shared control');
  assert.equal(d.querySelectorAll('[data-catalog-status] time').length,d.querySelectorAll('[data-temple-status]').length,file+' has a database stamp next to the log snapshot');
- assert.equal(d.querySelectorAll('.group-banner').length,1);assert.equal(d.querySelector('.group-banner').dataset.modernSrc,'img/united-gimps-banner.webp');dom.window.close();
+ assert.equal(d.querySelectorAll('.group-banner').length,1);assert(!d.querySelector('[data-modern-src]'));assert.equal(d.querySelectorAll('.banner-home-link').length,1);dom.window.close();
 }
 const layout=JSON.parse(fs.readFileSync('site/banner-layout.json')),hash=crypto.createHash('sha256').update(fs.readFileSync(layout.asset)).digest('hex');assert.equal(hash,layout.asset_sha256,'the approved bitmap remains byte-for-byte unchanged');
 assert.deepEqual(layout.order,order);assert.equal(layout.objects.length,10);assert(layout.objects.every(x=>x.polygon.length>3));
