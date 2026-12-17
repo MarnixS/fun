@@ -141,7 +141,7 @@ async function refreshSharedTemple(){
   progress.step('logs',failed.length?'warning':'done',`${fresh.length}/5 refreshed${fresh.length?': '+PLAYERS.filter(p=>fresh.includes(p.key)).map(p=>p.name).join(', '):''}${failed.length?'; refresh failed for '+failed.map(p=>p.name).join(', ')+', saved data retained where available':''}.`);
   progress.step('snapshot','done','Shared Collection Log snapshot loaded.');
   progress.step('apply','running','Applying Collection Log totals, recent drops and Chronicle updates to the website.');
-  state.temple=doc;state.templeShared=doc;state.fullTemple=true;const cached=await persistTempleDoc(doc,{replace:true});await renderPage();
+  state.mastSummary=null;state.temple=doc;state.templeShared=doc;state.fullTemple=true;const cached=await persistTempleDoc(doc,{replace:true});await renderPage();
   const retained=failed.filter(p=>validTemple(doc.players?.[p.key]));
   const issues=[];if(retained.length)issues.push(`saved data retained for ${retained.map(p=>p.name).join(', ')}`);
   const missing=failed.filter(p=>!validTemple(doc.players?.[p.key]));if(missing.length)issues.push(`no valid saved Collection Log for ${missing.map(p=>p.name).join(', ')}`);
