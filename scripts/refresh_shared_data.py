@@ -3,7 +3,7 @@ import json, time, urllib.parse, urllib.request
 from datetime import datetime
 from urllib.error import HTTPError
 from pathlib import Path
-from collection_log_static import augment_catalog_categories
+from collection_log_static import augment_catalog_categories, refresh_catalog
 
 ROOT = Path('docs/data')
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -342,22 +342,7 @@ for key, name in PLAYERS.items():
     except Exception as e:
         print('Temple boss KC failed; preserving prior values if present:', name, repr(e))
 
-try:
-    cp = get('https://templeosrs.com/api/collection-log/items.php', attempts=4, delay=1.0)
-    catalog = cp.get('data', cp) if isinstance(cp, dict) else cp
-    if not isinstance(catalog, (list, dict)) or not catalog:
-        raise ValueError('empty Collection Log item list')
-except Exception as e:
-    print('Collection Log item list failed; preserving previous:', repr(e))
-    catalog = oldt.get('catalog') or oldt.get('catalogue') or []
-
-try:
-    categories = get('https://templeosrs.com/api/collection-log/categories.php', attempts=4, delay=1.0)
-    if not isinstance(categories, (list, dict)) or not categories:
-        raise ValueError('empty Collection Log categories')
-except Exception as e:
-    print('Collection Log categories failed; preserving previous:', repr(e))
-    categories = oldt.get('categories') or {}
+catalog, categories, catalog_synced_at = refresh_catalog(get, oldt, delay=1.0)
 
 recent_map = {}
 for raw in list(oldt.get('recent') or []):
@@ -376,7 +361,9 @@ for key, name in PLAYERS.items():
         for raw in rows:
             row = normalize_recent(raw, name)
             if row:
-                recent_map[recent_key(row)] = row
+                # Temple can return an older drop without its saved count change.
+                event = recent_key(row)
+                recent_map[event] = {**recent_map.get(event, {}), **row}
         print('Collection Log recent unlocks:', name, len(rows))
     except Exception as e:
         print('Collection Log recent unlocks failed:', name, repr(e))
@@ -397,9 +384,10 @@ temple_doc = {
     'fetchedAt': int(time.time() * 1000),
     'players': temple,
     'bossKc': boss_kc,
+    'catalogSyncedAt': catalog_synced_at,
     'catalog': catalog,
     'categories': categories,
-    'recent': recent[:300],
+    'recent': recent,  # Preserve older Chronicle events across scheduled refreshes.
     'membersWithClog': sum(1 for k in PLAYERS if valid_temple(temple.get(k))),
     'groupSize': 5,
     'refreshDiagnostics': {'derivedRecentItems': len(derived_recent), 'bossKcPlayers': boss_kc_players, **static_diag},

@@ -5,6 +5,7 @@ entries. The full per-player logs already contain those entries (including
 zero-count items), so they are the authoritative fallback for item identity and
 category membership.
 """
+import time
 from copy import deepcopy
 
 TABS = ("bosses", "raids", "clues", "minigames", "other")
@@ -115,3 +116,32 @@ def augment_catalog_categories(players, catalog, categories):
         "inferredCatalogItems": inferred_items,
         "inferredCategoryLinks": inferred_category_links,
     }
+
+
+def refresh_catalog(get, previous, delay):
+    """Only date a full database sync when both Temple maps were usable."""
+    base = 'https://templeosrs.com/api/collection-log/'
+    catalog = previous.get('catalog') or previous.get('catalogue') or []
+    categories = previous.get('categories') or {}
+    synced_at = previous.get('catalogSyncedAt', 0)
+    items_ok = False
+    try:
+        payload = get(base + 'items.php', attempts=4, delay=delay)
+        items = payload.get('data', payload) if isinstance(payload, dict) else payload
+        if not _catalog_items(items)[1]:
+            raise ValueError('empty Collection Log item list')
+        catalog = items
+        items_ok = True
+    except Exception as exc:
+        print('Collection Log item list failed; preserving previous:', repr(exc))
+    try:
+        groups = get(base + 'categories.php', attempts=4, delay=delay)
+        _, _, counts = augment_catalog_categories({}, {}, groups)
+        if not counts['categoryItems']:
+            raise ValueError('empty Collection Log categories')
+        categories = groups
+        if items_ok:
+            synced_at = int(time.time() * 1000)
+    except Exception as exc:
+        print('Collection Log categories failed; preserving previous:', repr(exc))
+    return catalog, categories, synced_at

@@ -14,7 +14,7 @@ const PLAYERS=[
  {key:'lompste',name:'Lompste',core:false,color:'#f0eee8',portrait:'img/lompste.png',role:'eoc pl0x',mantra:''}
 ];
 const PERIODS={7:'1 week',30:'1 month',90:'3 months',180:'6 months',365:'1 year'};
-const WKEY='ug-v20-wom-cache',TKEY='ug-v20-temple-cache',MKEY='ug-v25-member-selection';
+const WKEY='ug-v20-wom-cache',TKEY='ug-v20-temple-cache';
 const state={profiles:{},gains:{},snapshots:{},achievements:{},womFetchedAt:0,womSourceLatestAt:0,temple:null,templeShared:null,mastSummary:null,fullWom:false,fullTemple:false,period:([7,30,90,180,365].includes(+new URLSearchParams(location.search).get('period'))?+new URLSearchParams(location.search).get('period'):365),mode:'gain',timeTarget:null,timeResults:null};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -37,7 +37,7 @@ async function announceDataUpdate(key,doc){
 }
 async function saveJSON(k,v){let stored=true;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){stored=false;console.warn('Browser data storage failed',k,e)}if(k===WKEY||k===TKEY)await announceDataUpdate(k,v);return stored}
 async function persistWomDoc(doc){if(await window.UGWomStore.save(doc)){await announceDataUpdate(WKEY,doc);return true}return saveJSON(WKEY,doc)}
-function selectedMemberKeys(){const raw=loadJSON(MKEY),keys=Array.isArray(raw)?raw:raw?.keys,valid=new Set(PLAYERS.map(p=>p.key)),chosen=new Set((Array.isArray(keys)?keys:PLAYERS.map(p=>p.key)).filter(k=>valid.has(k)));if(!chosen.size)PLAYERS.forEach(p=>chosen.add(p.key));return chosen}
+function selectedMemberKeys(){return window.UGV21.loadMemberSelection()}
 function selectedPlayers(){const keys=selectedMemberKeys();return PLAYERS.filter(p=>keys.has(p.key))}
 
 async function staticJSON(path){const r=await fetch(path,{cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}
@@ -62,7 +62,7 @@ async function loadSiteSummarySaved(){
  return summary
 }
 function validTemple(x){if(!x||typeof x!=='object'||x.error||x.errors)return false;const d=x.data??x;return !!(d&&typeof d==='object'&&d.items&&typeof d.items==='object')}
-async function loadTempleSaved({discardBrowser=false}={}){if(!discardBrowser){state.temple=await window.UGV21.loadClog();state.templeShared=state.temple;state.fullTemple=true;return state.temple}let shared;try{shared=await window.UGSharedData.load('temple')}catch{shared=await staticJSON('data/temple-clog.json')}if(!shared?.players)throw new Error('No usable shared Collection Log');await window.UGTempleStore.clear(shared);state.templeShared=state.temple=shared;state.fullTemple=true;window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:TKEY,document:shared,source:'app'}}));return shared}
+async function loadTempleSaved({discardBrowser=false}={}){if(!discardBrowser){state.temple=await window.UGV21.loadClog();if(!state.temple?._browserOverride)state.templeShared=state.temple;state.fullTemple=true;return state.temple}let shared;try{shared=await window.UGSharedData.load('temple')}catch{shared=await staticJSON('data/temple-clog.json')}if(!shared?.players)throw new Error('No usable shared Collection Log');await window.UGTempleStore.clear(shared);state.templeShared=state.temple=shared;state.fullTemple=true;window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:TKEY,document:shared,source:'app'}}));return shared}
 async function persistTempleDoc(doc,options){const stored=await window.UGTempleStore.save(doc,options);if(!stored)return saveJSON(TKEY,doc);await announceDataUpdate(TKEY,doc);return true}
 function templePlayers(){return state.temple?.players||{}}
 function syncedKeys(){return PLAYERS.map(p=>p.key).filter(k=>validTemple(templePlayers()[k]))}
@@ -155,7 +155,21 @@ async function refreshSharedTemple(){
 let womRefreshInFlight=null,templeRefreshInFlight=null;
 function directRefreshWom(options={}){if(!womRefreshInFlight)womRefreshInFlight=refreshSharedWom().finally(()=>{womRefreshInFlight=null});return womRefreshInFlight}
 function directRefreshTemple(options={}){if(!templeRefreshInFlight)templeRefreshInFlight=refreshSharedTemple().finally(()=>{templeRefreshInFlight=null});return templeRefreshInFlight}
-function updateDataStatus(source='saved'){const wom=$('[data-wom-status]');if(wom){const b=$('b',wom),d=$('.dot',wom),at=state.womFetchedAt,latest=state.womSourceLatestAt;b.textContent=at?`${dateTime(at)}`:source;wom.title='Refresh stats via WOM'+(latest?` · newest snapshot: ${dateTime(latest)}`:'');wom.setAttribute('aria-label',`Refresh stats via WOM. ${b.textContent}`);d.classList.toggle('ok',Object.keys(state.profiles).length>0);d.classList.toggle('warn',!Object.keys(state.profiles).length)}const t=$('[data-temple-status]');if(t){const b=$('b',t),d=$('.dot',t),at=state.temple?.fetchedAt||state.temple?.fetched_at;b.textContent=at?`${state.temple?._browserOverride?'browser import · ':''}${dateTime(at)}`:(state.temple?'saved cache':'unavailable');t.setAttribute('aria-label',`Update Collection Log via Temple. ${b.textContent}`);d.classList.toggle('ok',!!state.temple);d.classList.toggle('warn',!state.temple)}}
+function renderCatalogStatus(){
+ const status=$('[data-catalog-status]');
+ if(!status)return;
+ // Browser-only imports change the player snapshot, never the shared catalog.
+ const at=Number(state.templeShared?.catalogSyncedAt);
+ const valid=at>0&&Number.isFinite(+new Date(at)),stamp=$('time',status);
+ stamp.textContent=valid?dateTime(at):'Unavailable';
+ if(valid)stamp.dateTime=new Date(at).toISOString();
+ else stamp.removeAttribute('datetime');
+ $('.dot',status).className='dot '+(valid?'ok':'warn');
+ status.title='Last successful sync of the shared Collection Log item list and categories'+(valid?' · '+dateTime(at):' unavailable');
+}
+function updateDataStatus(source='saved'){
+ renderCatalogStatus();
+ const wom=$('[data-wom-status]');if(wom){const b=$('b',wom),d=$('.dot',wom),at=state.womFetchedAt,latest=state.womSourceLatestAt;b.textContent=at?`${dateTime(at)}`:source;wom.title='Refresh stats via WOM'+(latest?` · newest snapshot: ${dateTime(latest)}`:'');wom.setAttribute('aria-label',`Refresh stats via WOM. ${b.textContent}`);d.classList.toggle('ok',Object.keys(state.profiles).length>0);d.classList.toggle('warn',!Object.keys(state.profiles).length)}const t=$('[data-temple-status]');if(t){const b=$('b',t),d=$('.dot',t),at=state.temple?.fetchedAt||state.temple?.fetched_at;b.textContent=at?`${state.temple?._browserOverride?'browser import · ':''}${dateTime(at)}`:(state.temple?'saved cache':'unavailable');t.setAttribute('aria-label',`Update Collection Log via Temple. ${b.textContent}`);d.classList.toggle('ok',!!state.temple);d.classList.toggle('warn',!state.temple)}}
 function bindCommon(){$$('[data-reload-temple]').forEach(b=>{b.textContent='Restore shared Collection Log';b.title='Replace this browser’s Collection Log with the shared website snapshot. This can undo a newer local refresh or import; it does not fetch Temple.'});$$('[data-refresh-wom]').forEach(b=>b.onclick=()=>directRefreshWom().catch(e=>console.warn('WOM update',e)));$$('[data-refresh-temple]').forEach(b=>b.onclick=directRefreshTemple);$$('[data-reload-temple]').forEach(b=>b.onclick=async()=>{b.disabled=true;const old=b.textContent;b.textContent='Reloading saved data…';try{await loadTempleSaved({discardBrowser:true});await renderPage();setNotice('Shared Collection Log restored. This did not request new data from Temple.')}catch(e){setNotice('Restore failed; your current Collection Log was kept.','warn')}finally{b.disabled=false;b.textContent=old}});$$('[data-period-button]').forEach(b=>b.onclick=async()=>{state.period=+b.dataset.periodButton;$$('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));$$('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);updateDataStatus();await renderPage()});$$('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));window.dispatchEvent(new CustomEvent('ug:mode-changed'))})}
 let mastPrices=null;
 async function loadMastPrices(){mastPrices=await window.UGPrices.load();renderPriceFreshness();return mastPrices}
@@ -252,7 +266,9 @@ function renderMast(){
  renderWeeklyLeader();renderMastValue();renderPriceFreshness()
 }
 function cardFor(p,side=false){const o=overall(p.key),ehp=currentComputed(p.key,'ehp'),ehb=currentComputed(p.key,'ehb'),raid=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert'].reduce((n,b)=>n+(currentBoss(p.key,b)||0),0),synced=syncedKeys().includes(p.key);if(side)return `<article class="side-card" style="--pc:${p.color}"><img src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="side-rule">${p.role} · ${synced?'WOM + Temple':'WOM; Collection Log unavailable'}</div><div class="side-stats"><div><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div><span>${window.UGV21.summaryMetric('EHP')} / ${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehp)} / ${fmt1(ehb)}</b></div></div><span class="side-badge">${synced?'Collection Log included in current group totals':'Collection Log unknown, not counted as zero'}</span></div></article>`;return `<article class="player-card" data-player-key="${p.key}" style="--pc:${p.color}"><div class="player-card-head"><img class="player-portrait" src="${portraitFor(p)}" data-modern-src="${p.portrait}" alt="${p.name}"><div><h3>${p.name}</h3><div class="player-role">${p.role}</div></div></div><div class="stat-grid"><div class="stat-box"><span>${window.UGV21.summaryMetric('Total level')}</span><b>${fmt(o.level)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Total XP')}</span><b>${compact(o.experience)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHP')}</span><b>${fmt1(ehp)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('EHB')}</span><b>${fmt1(ehb)}</b></div><div class="stat-box"><span>${window.UGV21.summaryMetric('Raid KC')}</span><b>${fmt(raid)}</b></div></div></article>`}
-function renderOverview(){const ps=selectedPlayers(),pc=$('#playerCards');if(pc)pc.innerHTML=ps.map(p=>cardFor(p)).join('');renderStanding();renderGainCards()}
+function renderOverview(){const ps=selectedPlayers(),pc=$('#playerCards'),scope=$('[data-overview-members]');
+ if(scope)scope.textContent=ps.length===PLAYERS.length?'All five members':ps.length+' of '+PLAYERS.length+' members';
+ if(pc)pc.innerHTML=ps.map(p=>cardFor(p)).join('');renderStanding();renderGainCards()}
 function renderStanding(){const t=$('#standingTable');if(!t)return;const ps=selectedPlayers(),metrics=[['Total level',p=>+overall(p.key).level||0],['Total XP',p=>+overall(p.key).experience||0],['EHP',p=>currentComputed(p.key,'ehp')],['EHB',p=>currentComputed(p.key,'ehb')],['99s',p=>Object.entries(snapData(p.key)?.skills||{}).filter(([k,v])=>k!=='overall'&&+v.level>=99).length]];let h='<thead><tr><th>Metric</th>'+ps.map(p=>`<th>${p.name}</th>`).join('')+'</tr></thead><tbody>';for(const [label,fn] of metrics){const vals=ps.map(fn),r=rankValues(vals);h+=`<tr><td>${window.UGV21.summaryMetric(label)}</td>${vals.map((v,i)=>rankCell(label.includes('XP')?compact(v):label.includes('E')?fmt1(v):fmt(v),r[i])).join('')}</tr>`}t.innerHTML=h+'</tbody>'}
 function renderGainCards(){const host=$('#gainCards');if(!host)return;const ps=selectedPlayers(),vals=ps.map(gainXp),r=rankValues(vals);host.innerHTML=ps.map((p,i)=>{const top=topGainSkill(p),node=gainNode(p.key);return `<article class="gain-card rank-${r[i]||3}" style="--pc:${p.color}"><div class="name">${p.name}</div><div class="big">+${compact(vals[i])}</div><small>${PERIODS[state.period]} · ${gainLevel(p)>=0?'+':''}${fmt(gainLevel(p))} total levels${node?.derived?' · derived from saved WOM snapshots':''}</small><div class="top">Top skill: ${top?`<button class="metric-link" data-skill="${top.k}" data-recent="1">${nice(top.k)}</button> · +${compact(top.x)}`:'No saved gain data for this window'}</div></article>`}).join('')}
 
@@ -521,7 +537,7 @@ async function renderPage(){
  window.dispatchEvent(new CustomEvent('ug:page-rendered'))
 }
 window.addEventListener('ug:members-changed',()=>renderPage());
-window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{state.mastSummary=null;if(key===WKEY&&doc?.profiles)applyWomDoc(doc);else if(key===TKEY&&doc?.players){state.temple=doc;state.templeShared=doc;state.fullTemple=true}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
+window.addEventListener('ug:data-updated',async function dataUpdatedListener(e){if(e.detail?.source==='app')return;const key=e.detail?.key,doc=e.detail?.document||loadJSON(key);try{state.mastSummary=null;if(key===WKEY&&doc?.profiles)applyWomDoc(doc);else if(key===TKEY&&doc?.players){state.temple=doc;if(!doc._browserOverride)state.templeShared=doc;state.fullTemple=true}else return;await renderPage()}catch(error){console.error('Updated data could not refresh the masthead',error)}});
 async function init(){
  ensureSixMast();
  bindCommon();

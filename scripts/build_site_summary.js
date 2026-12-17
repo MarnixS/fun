@@ -122,7 +122,7 @@ function buildSummary(wom,temple,prices){
   return{
     version:1,generatedAt,
     wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:wom?.gains||{},snapshots:liteSnapshots,historicalSources},
-    temple:{source:temple?.source||'Collection Log via TempleOSRS',fetchedAt:Number(temple?.fetchedAt)||0,players:litePlayers,catalog:temple?.catalog||{},membersWithClog:synced.length,groupSize:5},
+    temple:{source:temple?.source||'Collection Log via TempleOSRS',fetchedAt:Number(temple?.fetchedAt)||0,catalogSyncedAt:Number(temple?.catalogSyncedAt)||0,players:litePlayers,catalog:temple?.catalog||{},membersWithClog:synced.length,groupSize:5},
     mast:{
       groupLog:{got:obtained.size,known,completed,totalCategories:categories.length,synced:synced.length,unsynced:PLAYERS.filter(p=>!synced.includes(p.key)).map(p=>p.name)},
       totalXp,totalLevel,latestItem,latestLevel:latestLevel(),

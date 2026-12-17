@@ -1,18 +1,50 @@
 .mobile-view-picker{display:none}
-@media(max-width:700px){
+/* Use the site's existing dropdown controls on both mobile themes, including
+   keyboard navigation, outside-tap dismissal and focus management. */
+@media(max-width:950px){
  .main-nav{position:relative!important;top:auto!important;z-index:10}
- .nav-inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"overview overview" "logs levels" "records other";overflow:visible!important;align-items:stretch;gap:8px;padding:10px 0}
- .nav-inner>.nav-brand,.nav-inner>.nav-spacer{display:none}
- .nav-inner>.nav-link{display:flex;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #705638;border-radius:4px;font-size:14px}
- .nav-inner>a[href="index.html"]{grid-area:overview}
- .nav-inner>.nav-dropdown{display:contents}
- .nav-trigger{display:flex;flex-direction:column;justify-content:center!important;gap:6px;width:100%;min-height:88px;padding:10px 5px;border:1px solid #a17d42;border-radius:5px;background:linear-gradient(155deg,#4b341b,#21170e);color:#f5dc9d;box-shadow:inset 0 1px #b38c4e,0 3px 6px #0008;font:bold 15px Georgia,serif;text-align:center;white-space:normal}
- .nav-trigger.active,.nav-trigger[aria-expanded="true"]{border-color:#e2b862;background:linear-gradient(155deg,#705027,#35230f);color:#ffeac0;box-shadow:inset 0 -3px #d5ab58,0 3px 6px #0008}
- .nav-trigger .nav-rune{display:grid;height:24px;min-width:26px;font-size:11px}.nav-trigger>span:last-child{display:none}
- .nav-trigger[aria-controls="nav-logs"]{grid-area:logs}.nav-trigger[aria-controls="nav-levels"]{grid-area:levels}.nav-trigger[aria-controls="nav-record"]{grid-area:records}.nav-trigger[aria-controls="nav-other"]{grid-area:other}
- .nav-dropdown-panel{position:static!important;grid-column:1/-1;grid-row:4;left:auto!important;right:auto!important;top:auto!important;min-width:0;width:100%;box-sizing:border-box;box-shadow:none;border:1px solid #a17d42;border-radius:4px;background:#171008}
- .nav-dropdown-panel .nav-link{min-height:48px;padding:12px 16px;font-size:14px;white-space:normal;justify-content:flex-start}
- .nav-dropdown-panel[hidden]{display:none!important}
+ html[data-theme="osrs"] .main-nav{margin-bottom:0}
+ html[data-theme="osrs"] .main-nav:has(#primaryNavigation) .osrs-navigation{display:none}
+ html body .main-nav>#primaryNavigation{
+  display:grid!important;grid-template-columns:1.12fr 1.28fr .83fr 1fr .77fr;
+  grid-template-areas:"overview logs levels records other";align-items:stretch;
+  gap:3px;padding:5px 0;overflow:visible!important;
+ }
+ #primaryNavigation>.nav-brand,#primaryNavigation>.nav-spacer,
+ #primaryNavigation .nav-rune,#primaryNavigation .nav-trigger>span:last-child{display:none}
+ #primaryNavigation>.nav-link{grid-area:overview}
+ #primaryNavigation>.nav-dropdown{display:contents}
+ #primaryNavigation .nav-trigger[aria-controls="nav-logs"]{grid-area:logs}
+ #primaryNavigation .nav-trigger[aria-controls="nav-levels"]{grid-area:levels}
+ #primaryNavigation .nav-trigger[aria-controls="nav-record"]{grid-area:records}
+ #primaryNavigation .nav-trigger[aria-controls="nav-other"]{grid-area:other}
+ #primaryNavigation>.nav-link,#primaryNavigation .nav-trigger{
+  display:flex;align-items:center;justify-content:center;min-height:46px;width:100%;min-width:0;
+  padding:4px 1px;gap:0;white-space:normal;text-align:center;
+  border:1px solid #765731;border-radius:3px;background:linear-gradient(#342615,#1b130c);
+  color:#efd596;font:600 clamp(10px,2.95vw,13px)/1.2 Arial,sans-serif;
+ }
+ #primaryNavigation .nav-trigger{flex-direction:column;gap:3px}
+ #primaryNavigation .nav-trigger::after{content:"";border:4px solid transparent;border-bottom:0;border-top-color:currentColor}
+ #primaryNavigation .nav-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
+ html[data-theme="osrs"] #primaryNavigation :is(.nav-link,.nav-trigger){background:#080703;border-color:#51412b;border-radius:0;color:#a1c857}
+ #primaryNavigation :is(.active,[aria-expanded="true"]){color:#fff!important;box-shadow:inset 0 -2px #e4c587}
+ #primaryNavigation .nav-dropdown-panel{
+  position:static!important;grid-column:1/-1;grid-row:2;min-width:0;width:100%;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:2px;
+  background:#342719;border:1px solid #795831;box-shadow:none;
+ }
+ #primaryNavigation .nav-dropdown-panel[hidden]{display:none!important}
+ #primaryNavigation .nav-dropdown-panel .nav-link{
+  display:flex;align-items:center;justify-content:flex-start;min-height:44px;
+  padding:6px 8px;white-space:normal;font:12px/1.3 Arial,sans-serif;gap:4px;
+ }
+ #primaryNavigation :focus-visible{outline:2px solid #efd596;outline-offset:-2px}
+}
+@media(min-width:701px) and (max-width:950px){
+ #primaryNavigation .nav-dropdown-panel{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:700px){
  .mobile-view-picker{display:grid;gap:6px;margin:12px 0;color:#d6c39b;font-size:13px}
  .mobile-view-picker select{width:100%;min-height:48px;padding:10px;background:#17120d;color:#efd596;border:1px solid #67543a;font:inherit}
  #historyLocalNav{display:block;position:static}
@@ -42,11 +74,6 @@
  .mast-crest{width:30px;height:38px}
  .mast-wordmark h1{font-size:clamp(25px,8vw,34px)}
  .mast-subtitle{margin-top:1px;font-size:7px;letter-spacing:.08em;padding:1px 6px}
- .nav-inner{gap:4px;padding:5px 0}
- .nav-inner>.nav-link{min-height:36px;padding:5px 7px;font-size:11px}
- .nav-trigger{min-height:50px;padding:5px 3px;gap:2px;font-size:12px}
- .nav-trigger .nav-rune{height:20px;min-width:22px;font-size:9px}
- .nav-dropdown-panel .nav-link{min-height:39px;padding:8px 11px;font-size:12px}
  .section{margin:12px 0 16px;padding-top:12px}
  .section-head{margin-bottom:7px;gap:7px}
  .section h2{font-size:19px}
@@ -75,10 +102,129 @@
  body[data-page="home"] .period-bar{margin:8px 0;padding:6px}
  body[data-page="home"] .period-bar .seg button{padding:6px 2px}
 }
-@media(min-width:480px) and (max-width:700px){
- .nav-inner{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"overview overview overview overview" "logs levels records other"}
- .nav-dropdown-panel{grid-row:3}
-}
 @media(max-width:340px){
  body[data-page="home"] .player-cards,body[data-page="home"] .gain-cards{grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* Each picker follows the banner. Use the same positions and colours even
+   when a player is excluded or a tab has additional ownership rules. */
+html body main .v21-member-picker fieldset.v21-member-fieldset{min-width:0;padding:4px 9px 9px}
+html body main .v21-member-picker .v21-member-head{
+ position:static;clip-path:none;overflow:visible;width:auto;height:auto;
+ white-space:normal;margin:0 0 4px;gap:4px;flex-wrap:nowrap;align-items:center;
+}
+html body main .v21-member-picker .v21-member-head button.member-select-all{
+ color:#d5c28d;background:#1a130b;border:1px solid #6f5635;
+ font:600 12px/1.2 Arial,sans-serif!important;padding:5px 8px!important;flex-shrink:0;
+ min-height:36px;border-radius:2px;cursor:pointer;
+}
+html body main .member-select-all:disabled{opacity:.55;cursor:default}
+html body main .v21-member-picker .v21-member-list{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+}
+html body main .v21-member-picker .v21-member-list label{
+ justify-content:center;min-width:0;min-height:44px;gap:5px!important;
+ padding:5px 4px!important;cursor:pointer;line-height:1.1;
+}
+html body main .v21-member-picker .v21-member-list label:focus-within{outline:2px solid #e8cd7e;outline-offset:1px}
+html body main .v21-member-picker .v21-member-list label>i{display:none!important}
+html body main .v21-member-picker .v21-member-list label:not(:has(:checked))>span{opacity:.7;text-decoration:line-through}
+html body main .v21-member-picker .v21-member-list input{margin:0}
+html body main .v21-member-picker .v21-member-list .clog-member-filter{min-width:0;display:grid;gap:4px;padding:0}
+html body main #clogMemberPicker .v21-member-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+html body main #clogMemberPicker .clog-member-rule{min-width:0;width:100%}
+html body main #clogMemberPicker .clog-member-rule[hidden]{display:none}
+@media(max-width:950px){
+ html body main #clogMemberPicker[data-view="collection"] .v21-member-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body main .v21-member-picker .v21-member-list label>span{text-align:center;text-wrap:balance}
+}
+@media(max-width:700px){
+ html body main .v21-member-picker fieldset.v21-member-fieldset{padding:0 5px 6px!important}
+ html body main .v21-member-picker .v21-member-list,
+ html body main #clogMemberPicker .v21-member-list{gap:3px}
+ html body main .v21-member-picker .v21-member-list label{
+  flex-direction:column;justify-content:flex-start;gap:3px!important;
+  min-height:56px;padding:5px 1px!important;
+ }
+ html body main .v21-member-picker .v21-member-list label>span{
+  font:600 clamp(10px,2.8vw,13px)/1.15 Arial,sans-serif!important;letter-spacing:-.2px;
+ }
+ html body main .v21-member-picker .v21-member-list label>em{font-size:10px!important;line-height:1.2;text-align:center}
+ html body main #clogMemberPicker .clog-member-filter{grid-template-columns:minmax(0,1fr)}
+ html body main #clogMemberPicker[data-view="collection"] .v21-member-list{grid-template-columns:minmax(0,1fr)}
+ html body main #clogMemberPicker[data-view="collection"] .clog-member-filter{
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;
+ }
+ html body main #clogMemberPicker[data-view="collection"] label{
+  flex-direction:row;justify-content:flex-start;min-height:44px;padding-inline:5px!important;gap:6px!important;
+ }
+ html body main #clogMemberPicker[data-view="collection"] label>span{text-align:left;font-size:12px!important}
+ html body main #clogMemberPicker[data-view="collection"] select{padding-inline:4px!important}
+ html body main .v21-member-picker .v21-member-help{margin:5px 1px 0;font-size:11px!important;line-height:1.3}
+}
+
+/* Keep six summaries readable in two columns even on narrow phones. */
+@media(max-width:950px){
+ html body .site-top{padding-top:2px}
+ html body .site-top .theme-toolbar{padding:0}
+ html[data-theme="osrs"] .site-top .banner-frame{margin-bottom:5px}
+ html body .site-top .mast-status.mast-status-six{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:auto;gap:4px;padding-block:2px 6px;
+ }
+ html body .site-top .mast-status-six .mast-stat{
+  min-height:96px;padding:4px 6px;gap:4px;
+ }
+ html[data-theme="osrs"] body .site-top .mast-status-six .mast-stat{padding:0 2px}
+ html body .site-top .mast-status-six .mast-card-title{
+  justify-content:center;min-height:24px;padding-bottom:3px;gap:4px;text-align:center;
+ }
+ html body .site-top .mast-status-six .mast-card-title>span{
+  font-size:clamp(10px,2.75vw,12px)!important;line-height:1.15;
+ }
+ html body .site-top .mast-status-six .mast-card-title :is(.mast-summary-icon,.osrs-portrait-frame,.mast-player-avatar){
+  width:16px;flex-basis:16px;height:20px;
+ }
+ html body .site-top .mast-status-six .mast-card-body{
+  align-items:center;text-align:center;gap:3px;min-height:0;padding:0;
+ }
+ html body .site-top .mast-status-six .mast-card-body :is(small,strong){font-size:clamp(10px,2.6vw,12px)!important;line-height:1.2}
+ html body .site-top .mast-status-six :is(.mast-card-body>b,.mast-achievement-row>b,.mast-value-amount>b),
+ html body .site-top .mast-status-six .mast-stat-clog .mast-card-body>b{
+  font-size:clamp(13px,3.8vw,17px)!important;line-height:1.15;
+ }
+ html body .site-top .mast-status-six .mast-stat-xp [data-mast-xp]{font-size:clamp(12px,3.5vw,16px)!important}
+ html body .site-top .mast-status-six :is(.mast-achievement-row,.mast-value-amount){justify-content:center;gap:4px}
+ html body .site-top .mast-status-six .mast-achievement-row>.mast-summary-icon,
+ html body .site-top .mast-status-six .mast-value-pie{width:20px;height:20px;flex-basis:20px}
+ html body .site-top .mast-status-six .mast-value-pie>i{inset:5px}
+ html body .site-top .mast-status-six .mast-value-legend{
+  width:100%;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:2px 4px;margin:0;
+ }
+ html body .site-top .mast-status-six .mast-value-legend>span{font:10px/1.1 Arial,sans-serif!important;gap:3px}
+ html body .site-top .mast-status-six .mast-value-legend>span>i{width:4px;height:4px;flex-basis:4px}
+}
+@media(max-width:700px){
+ html body[data-page="home"] main .player-card{
+  --type-game-heading:1.0625rem;--type-game-label:.9375rem;
+  --type-game-ui:1rem;--type-value:1rem;
+ }
+ html body[data-page="home"] main .player-card .player-card-head{padding:4px;gap:4px}
+ html body[data-page="home"] main .player-card .player-card-head h3{font-size:clamp(12px,3.3vw,16px)!important}
+ html[data-theme="osrs"] body[data-page="home"] main .player-card .player-card-head h3{font-size:var(--type-game-heading)!important}
+ html body[data-page="home"] main .player-card .v22-clog-quick{grid-template-columns:minmax(0,1fr);gap:3px;padding-top:4px}
+ html body[data-page="home"] main .player-card .v22-clog-quick>a{
+  display:flex;align-items:center;justify-content:space-between;padding:3px 4px;gap:2px;min-height:36px;
+ }
+ html body[data-page="home"] main .player-card-head .osrs-portrait-frame{width:34px;height:50px}
+}
+@media(max-width:350px){
+ html body main .v21-member-picker .v21-member-list label>span{letter-spacing:-.4px}
+ html body main .v21-member-picker .v21-member-list label{padding-inline:0!important}
+}
+@media(min-width:480px) and (max-width:700px){
+ #primaryNavigation .nav-dropdown-panel{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:480px) and (max-width:950px){
+ html body .site-top .mast-status.mast-status-six{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }

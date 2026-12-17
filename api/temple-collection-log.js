@@ -376,15 +376,17 @@ async function buildDocument(previous) {
       return { kind, ok: false };
     }
   });
-  for (const result of staticResults) {
-    if (!result.ok) continue;
-    if (result.kind === 'catalog') {
-      const next = result.payload?.data ?? result.payload;
-      if (next && typeof next === 'object' && Object.keys(next).length) catalog = next;
-    } else if (result.payload && typeof result.payload === 'object' && Object.keys(result.payload).length) {
-      categories = result.payload;
-    }
-  }
+  // Check the source maps before missing entries can be inferred from player
+  // logs. A partially successful refresh must not advance the database time.
+  const itemResponse = staticResults.find(result => result.kind === 'catalog')?.payload;
+  const items = itemResponse?.data ?? itemResponse;
+  const groups = staticResults.find(result => result.kind === 'categories')?.payload;
+  const counts = augmentCatalogCategories({}, items,
+    groups && typeof groups === 'object' && !Array.isArray(groups) ? groups : {}).diagnostics;
+  if (counts.catalogItems) catalog = items;
+  if (counts.categoryItems) categories = groups;
+  const catalogSyncedAt = counts.catalogItems && counts.categoryItems
+    ? Date.now() : previous.catalogSyncedAt || 0;
 
   const staticData = augmentCatalogCategories(players, catalog, categories);
   catalog = staticData.catalog;
@@ -424,13 +426,13 @@ async function buildDocument(previous) {
   );
   const recent = [...mergedRecent.values()]
     .filter((row) => validNames.has(String(row.player_name_with_capitalization || row.player || '').toLowerCase()))
-    .sort((a, b) => recentTime(b) - recentTime(a))
-    .slice(0, 500);
+    .sort((a, b) => recentTime(b) - recentTime(a));
   const fetchedAt = detectedAt;
 
   return {
     source: 'Collection Log via TempleOSRS manual site update',
     fetchedAt,
+    catalogSyncedAt,
     players,
     bossKc,
     catalog,

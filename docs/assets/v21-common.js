@@ -76,24 +76,70 @@ async function loadClog(){return loadDocument(TKEY,'data/temple-clog.json','play
 function snapData(w,key){return w?.profiles?.[key]?.latestSnapshot?.data||w?.profiles?.[key]?.latest_snapshot?.data||null}
 function player(key){return PLAYERS.find(p=>p.key===key)}
 function cleanSelection(sel,fallback=ALL_KEYS){const ok=new Set(ALL_KEYS),out=new Set([...(sel||[])].filter(k=>ok.has(k)));if(!out.size)fallback.forEach(k=>out.add(k));return out}
-function loadMemberSelection(){const saved=localJSON(MKEY),raw=Array.isArray(saved)?saved:saved?.keys;return cleanSelection(raw,ALL_KEYS)}
-function saveMemberSelection(selection){const next=cleanSelection(selection,ALL_KEYS),keys=ALL_KEYS.filter(k=>next.has(k));try{localStorage.setItem(MKEY,JSON.stringify(keys))}catch{}window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys}}));return next}
+// Keep one in-page selection when privacy settings prevent storage writes.
+let unsavedSelection=null;
+function loadMemberSelection(){
+ if(unsavedSelection)return new Set(unsavedSelection);
+ const saved=localJSON(MKEY),raw=Array.isArray(saved)?saved:saved?.keys;
+ return cleanSelection(Array.isArray(raw)?raw:[],ALL_KEYS)
+}
+function saveMemberSelection(selection){
+ const next=cleanSelection(selection,ALL_KEYS),keys=ALL_KEYS.filter(k=>next.has(k));
+ try{localStorage.setItem(MKEY,JSON.stringify(keys));unsavedSelection=null}catch{unsavedSelection=keys}
+ window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys}}));
+ return next
+}
 function sameSelection(a,b){return ALL_KEYS.every(k=>a?.has?.(k)===b?.has?.(k))}
 function memberSummary(sel){const a=PLAYERS.filter(p=>sel.has(p.key));return a.length===PLAYERS.length?'All five selected':a.length===1?`${a[0].name} selected`:`${a.length} members selected`}
+// Visual and keyboard order follow the figures. Keep the data and saved
+// keys in their original order for comparisons, exports and deep links.
+const bannerOrder=$$('[data-banner-player]').map(el=>el.dataset.bannerPlayer);
+const pickerPlayers=[...PLAYERS].sort((a,b)=>bannerOrder.indexOf(a.key)-bannerOrder.indexOf(b.key));
 let pickerSeq=0;
-function renderMemberPicker(host,selection,onChange,{title='Members',subtitle='Add or remove members',fallback=ALL_KEYS,availability=null,compact=false}={}){
+function renderMemberPicker(host,selection,onChange,{title='Members',subtitle='',fallback=ALL_KEYS,availability=null,compact=false}={}){
  if(typeof host==='string')host=$(host);if(!host)return;
- const sel=cleanSelection(selection,fallback),base=(host.id||host.dataset.memberPickerId||(host.dataset.memberPickerId=`v21-members-${++pickerSeq}`)).replace(/[^a-z0-9_-]/gi,'-'),helpId=`${base}-help`,statusId=`${base}-status`;
+ const sel=cleanSelection(selection,fallback);
+ const base=(host.id||host.dataset.memberPickerId||(host.dataset.memberPickerId=`v21-members-${++pickerSeq}`)).replace(/[^a-z0-9_-]/gi,'-');
+ const helpId=`${base}-help`,statusId=`${base}-status`;
  host.classList.add('v21-member-picker');host.classList.toggle('v21-member-compact',compact);
- if(!$('.v21-member-fieldset',host))host.innerHTML=`<fieldset class="v21-member-fieldset"><legend>${title}</legend><div class="v21-member-head"><span id="${statusId}" class="v21-member-status" aria-live="polite">${memberSummary(sel)}</span></div><div class="v21-member-list" role="group" aria-label="${title}">${PLAYERS.map(p=>{const known=availability?availability.has(p.key):true;return `<label style="--pc:${p.color}"><input type="checkbox" value="${p.key}" ${sel.has(p.key)?'checked':''} aria-describedby="${helpId}"><i aria-hidden="true"></i><span>${p.name}</span>${known?'':'<em>no Collection Log data yet</em>'}</label>`}).join('')}</div><div id="${helpId}" class="v21-member-help">${subtitle} Each username is an independent additive filter.</div></fieldset>`;
- const status=$(`#${statusId}`,host),checks=$$('input[type="checkbox"]',host);
- status.textContent=memberSummary(sel);
+ if(!$('.v21-member-fieldset',host)){
+  host.innerHTML=`<fieldset class="v21-member-fieldset">
+   <legend></legend>
+   <div class="v21-member-head">
+    <span id="${statusId}" class="v21-member-status" aria-live="polite"></span>
+    <button class="member-select-all" type="button">Select all</button>
+   </div>
+   <div class="v21-member-list" role="group">${pickerPlayers.map(p=>
+    `<label style="--pc:${p.color}"><input type="checkbox" value="${p.key}"><i aria-hidden="true"></i><span>${p.name}</span></label>`
+   ).join('')}</div>
+   <div id="${helpId}" class="v21-member-help"></div>
+  </fieldset>`;
+ }
+ const status=$('.v21-member-status',host),checks=$$('input[type="checkbox"]',host),all=$('.member-select-all',host);
+ const help=$('.v21-member-help',host);
  $('legend',host).textContent=title;
- const help=$('.v21-member-help',host);help.hidden=compact;help.textContent=compact?'':subtitle+' Each username is an independent additive filter.';
- checks.forEach(c=>{if(compact)c.removeAttribute('aria-describedby');else c.setAttribute('aria-describedby',helpId)});
- checks.forEach(c=>{c.checked=sel.has(c.value);const label=c.closest('label'),known=!availability||availability.has(c.value),note=$('em',label);if(known)note?.remove();else if(!note){const em=document.createElement('em');em.textContent='no Collection Log data yet';label.append(em)}});
- const commit=next=>{if(!next.size){if(status)status.textContent='Keep at least one member selected';return false}if(status)status.textContent=memberSummary(next);onChange(new Set(next));return true};
- checks.forEach(c=>c.onchange=()=>{const n=new Set(checks.filter(x=>x.checked).map(x=>x.value));if(!n.size){c.checked=true;const restored=new Set([c.value]);if(status)status.textContent='At least one member must stay selected';onChange(restored);return}commit(n)});
+ $('.v21-member-list',host).setAttribute('aria-label',title);
+ help.hidden=compact||!subtitle;
+ help.textContent=help.hidden?'':subtitle;
+ function showSelection(current){
+  status.textContent=memberSummary(current);
+  all.disabled=current.size===ALL_KEYS.length;
+  for(const c of checks)c.checked=current.has(c.value);
+ }
+ showSelection(sel);
+ for(const c of checks){
+  if(help.hidden)c.removeAttribute('aria-describedby');else c.setAttribute('aria-describedby',helpId);
+  const label=c.closest('label'),known=!availability||availability.has(c.value),note=$('em',label);
+  if(known)note?.remove();
+  else if(!note){const em=document.createElement('em');em.textContent='no Collection Log data yet';label.append(em)}
+  c.onchange=()=>{
+   const next=new Set(checks.filter(input=>input.checked).map(input=>input.value));
+   if(!next.size){c.checked=true;status.textContent='Keep at least one member selected';return}
+   showSelection(next);
+   onChange(next);
+  };
+ }
+ all.onclick=()=>{const next=new Set(ALL_KEYS);showSelection(next);onChange(next)};
  window.dispatchEvent(new CustomEvent('ug:display-members',{detail:{keys:[...sel]}}));
 }
 const TERMS=[
@@ -131,9 +177,9 @@ function enhanceAccessibility(root=document){
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('.seg button,.modal-periods button,[data-gim-tab]'))requestAnimationFrame(()=>enhanceAccessibility(document))});
 function installDataNotifications(){if(window.__ugDataNotifyInstalled)return;window.__ugDataNotifyInstalled=true;window.addEventListener('storage',async e=>{if(e.key!==WKEY&&e.key!==TKEY)return;let doc=localJSON(e.key);if(!doc){documents.delete(e.key);doc=await(e.key===WKEY?loadWom():loadClog())}window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:e.key,document:doc,source:'storage'}}))})}
-function renderSharedMemberPicker(){const page=document.body?.dataset?.page;if(!['home','history','time','goals'].includes(page))return;let host=$('#statsMemberPicker');if(!host){host=document.createElement('div');host.id='statsMemberPicker';host.className='v21-filter-wrap';($('#pageNotice')||$('.data-strip'))?.insertAdjacentElement('afterend',host)}renderMemberPicker(host,loadMemberSelection(),next=>saveMemberSelection(next),{title:page==='time'?'Members in comparison':'Members across this site',subtitle:page==='time'?'This selection is shared across the site. Choose the date below.':'This same selection controls cards, tables, charts, Time Machine and Chronicle comparisons.',fallback:ALL_KEYS})}
-function installMemberSelection(){window.addEventListener('storage',e=>{if(e.key===MKEY)window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys:[...loadMemberSelection()]}}))});window.addEventListener('ug:members-changed',renderSharedMemberPicker);renderSharedMemberPicker()}
-function loadNav(){if(document.querySelector('script[data-v21-nav]'))return;const s=document.createElement('script');s.src='assets/v21-nav.js?v=68';s.dataset.v21Nav='1';document.head.append(s)}
+function renderSharedMemberPicker(){const page=document.body?.dataset?.page;if(!['home','history','time','goals'].includes(page))return;let host=$('#statsMemberPicker');if(!host){host=document.createElement('div');host.id='statsMemberPicker';host.className='v21-filter-wrap';($('#pageNotice')||$('.data-strip'))?.insertAdjacentElement('afterend',host)}renderMemberPicker(host,loadMemberSelection(),next=>saveMemberSelection(next),{title:page==='time'?'Members in comparison':'Members across this site',subtitle:page==='time'?'Choose the date below.':'Tap a player here or in the banner to change the selection.',fallback:ALL_KEYS})}
+function installMemberSelection(){window.addEventListener('storage',e=>{if(e.key===MKEY||e.key===null){unsavedSelection=null;window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys:[...loadMemberSelection()]}}))}});window.addEventListener('ug:members-changed',renderSharedMemberPicker);renderSharedMemberPicker()}
+function loadNav(){if(document.querySelector('script[data-v21-nav]'))return;const s=document.createElement('script');s.src='assets/v21-nav.js?v=69';s.dataset.v21Nav='1';document.head.append(s)}
 window.UGV21={itemLink,metricLink,summaryMetric,skillIconUrl,skillIcon,escapeHtml,PLAYERS,CORE_KEYS,ALL_KEYS,PERIODS,$,$$,fmt,fmt1,compact,nice,loadWom,loadClog,loadSiteSummary,loadWomLite,loadClogLite,historicalSources,onDataUpdate,snapData,player,WKEY,TKEY,MKEY,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker,closeGraphModal,showGraphModal,enhanceAccessibility};
 function init(){installObserver();installDataNotifications();installMemberSelection();loadNav();enhanceAccessibility(document)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

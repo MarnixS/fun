@@ -4,5 +4,6 @@ docs/*
 !docs/assets
 docs/assets/*
 !docs/assets/wom-store.js
-scripts
+scripts/*
+!scripts/build_site_summary.js
 site

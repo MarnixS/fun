@@ -25,6 +25,13 @@ p.w.dispatchEvent(new p.w.StorageEvent('storage',{key:null}));check(p,order);p.d
 const clickable=open(['dikste','lompste']);clickable.d.dispatchEvent(new clickable.w.Event('DOMContentLoaded'));
 const toggles=[...clickable.d.querySelectorAll('[data-banner-member-toggle]')];assert.equal(toggles.length,5,'five header member toggles');
 assert.deepEqual(toggles.map(b=>b.dataset.bannerMemberToggle),order);assert.equal(clickable.d.querySelector('[data-banner-member-toggle="dikste"]').getAttribute('aria-pressed'),'true');
+for(const button of toggles){
+ const name=button.dataset.bannerMemberToggle;
+ assert.equal(button.querySelector('[data-banner-player]').dataset.bannerPlayer,name);
+ assert(!button.closest('a'),'the logo link must not wrap a member button');
+ assert.equal(button.getAttribute('aria-label').toLowerCase(),name);
+}
+assert.equal(clickable.d.querySelector('.banner-home-link').getAttribute('href'),'../');
 let changes=0;clickable.w.addEventListener('ug:members-changed',()=>changes++);
 clickable.d.querySelector('[data-banner-member-toggle="dikste"]').click();check(clickable,['lompste']);assert.deepEqual(JSON.parse(clickable.w.localStorage.getItem(key)),['lompste']);assert.equal(changes,1);
 clickable.d.querySelector('[data-banner-member-toggle="lompste"]').click();check(clickable,['lompste']);assert.equal(changes,1,'last included member cannot be removed');assert.match(clickable.d.querySelector('.banner-member-filter-status').textContent,/at least one/i);clickable.dom.window.close();
@@ -32,6 +39,7 @@ for(const file of fs.readdirSync('docs').filter(f=>f.endsWith('.html'))){
  const text=fs.readFileSync('docs/'+file,'utf8'),dom=new JSDOM(text),d=dom.window.document;
  assert.deepEqual([...d.querySelectorAll('[data-banner-player]')].map(el=>el.dataset.bannerPlayer),order,file);
  assert(text.indexOf('assets/banner-roster.js')<text.indexOf('<body'),file+': saved selection applied before body paint');
+ assert.equal(d.querySelectorAll('[data-catalog-status] time').length,d.querySelectorAll('[data-temple-status]').length,file+' has a database stamp next to the log snapshot');
  assert.equal(d.querySelectorAll('.group-banner').length,1);assert.equal(d.querySelector('.group-banner').dataset.modernSrc,'img/united-gimps-banner.webp');dom.window.close();
 }
 const layout=JSON.parse(fs.readFileSync('site/banner-layout.json')),hash=crypto.createHash('sha256').update(fs.readFileSync(layout.asset)).digest('hex');assert.equal(hash,layout.asset_sha256,'the approved bitmap remains byte-for-byte unchanged');

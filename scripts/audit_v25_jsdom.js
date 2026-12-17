@@ -157,9 +157,13 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
 }
 
 function checked(document, host = 'statsMemberPicker') {
-  return [...document.querySelectorAll(`#${host} input[type="checkbox"]`)]
-    .filter((input) => input.checked)
-    .map((input) => input.value);
+  const inputs = [...document.querySelectorAll(`#${host} input[type="checkbox"]`)];
+  const banner = [...document.querySelectorAll('[data-banner-member-toggle]')];
+  assert.deepEqual(inputs.map(el => el.value), banner.map(el => el.dataset.bannerMemberToggle), 'picker follows banner order');
+  for (const [i, input] of inputs.entries()) {
+    assert.equal(banner[i].getAttribute('aria-pressed'), String(input.checked), input.value + ' agrees in both controls');
+  }
+  return inputs.filter(input => input.checked).map(input => input.value).sort((a,b) => ALL.indexOf(a)-ALL.indexOf(b));
 }
 
 function click(window, element) {

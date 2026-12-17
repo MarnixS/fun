@@ -35,3 +35,10 @@ unknown metrics and counter corrections do not create gains. The page shows
 endpoints and actual observed spans, because sparse history cannot establish
 exact all-time records. Run `node scripts/test_xp_records.js` and
 `node scripts/audit_xp_records.js` when changing this feature.
+
+The Collection Log database time is `catalogSyncedAt` in the shared Temple
+document and lightweight summary. Both the manual and scheduled refresh paths
+advance it only after receiving usable item and category maps. A player refresh
+can succeed independently. Browser imports leave the shared database time
+untouched. Keep saved event counts when Temple returns an old drop without
+counts, since Chronicle uses them to reconstruct historical totals.

@@ -3,7 +3,7 @@ import json, time, urllib.parse, urllib.request
 from datetime import datetime
 from urllib.error import HTTPError
 from pathlib import Path
-from collection_log_static import augment_catalog_categories
+from collection_log_static import augment_catalog_categories, refresh_catalog
 
 ROOT = Path('docs/data')
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -202,22 +202,7 @@ for key, name in PLAYERS.items():
 if not fresh_players:
     raise RuntimeError('Temple refresh failed for every member; refusing to stamp stale cache as fresh')
 
-try:
-    payload = get('https://templeosrs.com/api/collection-log/items.php', attempts=4, delay=.8)
-    catalog = payload.get('data', payload) if isinstance(payload, dict) else payload
-    if not isinstance(catalog, (dict, list)) or not catalog:
-        raise ValueError('empty Collection Log item list')
-except Exception as e:
-    print('Collection Log item list failed; preserving previous:', repr(e))
-    catalog = old.get('catalog') or old.get('catalogue') or []
-
-try:
-    categories = get('https://templeosrs.com/api/collection-log/categories.php', attempts=4, delay=.8)
-    if not isinstance(categories, (dict, list)) or not categories:
-        raise ValueError('empty Collection Log categories')
-except Exception as e:
-    print('Collection Log categories failed; preserving previous:', repr(e))
-    categories = old.get('categories') or {}
+catalog, categories, catalog_synced_at = refresh_catalog(get, old, delay=.8)
 
 merged_recent = {}
 for raw in list(old.get('recent') or []):
@@ -232,7 +217,9 @@ for key, name in PLAYERS.items():
     try:
         rows = recent_rows(get('https://templeosrs.com/api/collection-log/player_recent_items.php?' + q, attempts=4, delay=.6), name)
         for row in rows:
-            merged_recent[recent_key(row)] = row
+            # Temple can return an older drop without its saved count change.
+            event = recent_key(row)
+            merged_recent[event] = {**merged_recent.get(event, {}), **row}
         recent_success.append(key)
         print('Recent item unlocks refreshed:', name, len(rows))
     except Exception as e:
@@ -254,9 +241,11 @@ doc = {
     'source': 'Collection Log via TempleOSRS',
     'fetchedAt': now,
     'players': players,
+    'bossKc': old.get('bossKc', {}),
+    'catalogSyncedAt': catalog_synced_at,
     'catalog': catalog,
     'categories': categories,
-    'recent': recent[:500],
+    'recent': recent,  # Preserve older Chronicle events across scheduled refreshes.
     'membersWithClog': sum(1 for k in PLAYERS if valid_log(players.get(k))),
     'groupSize': 5,
     'refreshDiagnostics': {

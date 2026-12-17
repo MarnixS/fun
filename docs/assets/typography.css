@@ -150,16 +150,20 @@ html body main .snapshot-refresh:focus-visible{outline:2px solid #b89048;outline
 html body main .snapshot-refresh:disabled{cursor:wait;opacity:.7}
 html[data-theme="osrs"] body main button.snapshot-refresh:hover{background:#b9a979!important;border-color:#51412b!important;text-decoration:none}
 
-html body main .data-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;padding:6px}
+html body main .data-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;padding:6px}
 html body main .overview-snapshots{display:contents}
 html body main .snapshot-refresh{width:100%;max-width:100%;min-width:0;white-space:normal}
 html body main .snapshot-refresh b{font-size:var(--type-meta)!important;line-height:1.35}
-html body main .overview-ge-status{grid-column:1/-1}
-html body main .overview-data-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body main .overview-data-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
 html body main .overview-data-strip .overview-ge-status{grid-column:auto}
 html body main .data-strip .snapshot-status{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 6px!important}
 html body main .snapshot-status b{font-size:var(--type-meta)!important;font-weight:400;line-height:1.35}
-@media(max-width:620px){html body main .overview-data-strip{grid-template-columns:repeat(2,minmax(0,1fr))}html body main .overview-data-strip .overview-ge-status{grid-column:1/-1}}
+@media(max-width:760px){
+ html body main .data-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body main .data-strip:not(.overview-data-strip) [data-catalog-status]{grid-column:1/-1}
+ html body main .data-strip .snapshot-label{grid-template-columns:7px minmax(0,1fr) 12px;gap:3px}
+ html body main .data-strip .snapshot-label,html body main .data-strip .data-chip b{font-size:clamp(10px,2.95vw,12px)!important}
+}
 html body main .chronicle-guide-item{flex-direction:column;align-items:flex-start;gap:3px}
 html body main .chronicle-guide-item span{font-size:var(--type-ui);line-height:1.45}
 /* Keep valuable drops distinct while giving parchment text a light backdrop. */

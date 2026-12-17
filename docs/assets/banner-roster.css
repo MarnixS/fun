@@ -1,7 +1,7 @@
 /* Layout only: every layer reuses the unchanged approved transparent banner. */
-.osrs-banner-composition{display:block}.osrs-banner-pair{display:none}
-html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-composition{position:relative;width:110%;left:-5%}
-html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-composition .group-banner{width:100%;left:0;clip-path:polygon(evenodd,0.000000% 0.000000%,100.000000% 0.000000%,100.000000% 91.160221%,87.430939% 65.193370%,84.116022% 60.635359%,81.077348% 58.287293%,79.880295% 54.143646%,76.012891% 46.823204%,75.276243% 41.160221%,74.171271% 41.712707%,72.790055% 41.022099%,72.237569% 41.574586%,71.777164% 41.022099%,69.060773% 43.370166%,68.186004% 43.370166%,67.863720% 44.337017%,65.930018% 46.270718%,64.871087% 42.403315%,63.029466% 39.502762%,61.510129% 37.983425%,58.655617% 39.502762%,58.149171% 44.060773%,57.412523% 47.790055%,54.926335% 50.138122%,52.900552% 47.237569%,51.657459% 39.640884%,50.690608% 37.569061%,48.710866% 37.845304%,47.928177% 38.259669%,47.237569% 39.779006%,46.040516% 47.237569%,43.830571% 49.861878%,41.620626% 47.375691%,40.285451% 38.259669%,37.891344% 37.154696%,34.300184% 43.370166%,33.931860% 44.889503%,33.333333% 45.441989%,29.465930% 35.359116%,29.189687% 35.359116%,27.808471% 39.502762%,26.749540% 40.331492%,25.966851% 42.679558%,23.618785% 46.132597%,21.915285% 50.690608%,18.922652% 56.629834%,16.942910% 62.292818%,15.101289% 63.121547%,10.267035% 69.613260%,5.248619% 80.801105%,0.000000% 93.646409%,0.000000% 0.000000%)}
+.osrs-banner-composition{display:block;position:relative}.osrs-banner-pair{display:none}
+html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-composition{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;width:110%;left:-5%}
+html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-composition .group-banner{grid-area:1/1;width:100%;left:0;clip-path:polygon(evenodd,0.000000% 0.000000%,100.000000% 0.000000%,100.000000% 91.160221%,87.430939% 65.193370%,84.116022% 60.635359%,81.077348% 58.287293%,79.880295% 54.143646%,76.012891% 46.823204%,75.276243% 41.160221%,74.171271% 41.712707%,72.790055% 41.022099%,72.237569% 41.574586%,71.777164% 41.022099%,69.060773% 43.370166%,68.186004% 43.370166%,67.863720% 44.337017%,65.930018% 46.270718%,64.871087% 42.403315%,63.029466% 39.502762%,61.510129% 37.983425%,58.655617% 39.502762%,58.149171% 44.060773%,57.412523% 47.790055%,54.926335% 50.138122%,52.900552% 47.237569%,51.657459% 39.640884%,50.690608% 37.569061%,48.710866% 37.845304%,47.928177% 38.259669%,47.237569% 39.779006%,46.040516% 47.237569%,43.830571% 49.861878%,41.620626% 47.375691%,40.285451% 38.259669%,37.891344% 37.154696%,34.300184% 43.370166%,33.931860% 44.889503%,33.333333% 45.441989%,29.465930% 35.359116%,29.189687% 35.359116%,27.808471% 39.502762%,26.749540% 40.331492%,25.966851% 42.679558%,23.618785% 46.132597%,21.915285% 50.690608%,18.922652% 56.629834%,16.942910% 62.292818%,15.101289% 63.121547%,10.267035% 69.613260%,5.248619% 80.801105%,0.000000% 93.646409%,0.000000% 0.000000%)}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-pair{display:block;position:absolute;inset:0;pointer-events:none;transition:opacity .18s}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-pair img{display:block;width:100%;height:100%;max-width:none;position:absolute;inset:0;object-fit:fill}
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] [data-banner-player="dikste"]{opacity:var(--banner-dikste-opacity,1)}
@@ -21,14 +21,72 @@ html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] [data-banner-play
 html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] [data-banner-player="lompste"] .osrs-banner-pet{clip-path:polygon(evenodd,81.077348% 58.287293%,87.430939% 65.193370%,99.907919% 90.883978%,100.000000% 100.000000%,76.058932% 100.000000%,75.138122% 89.364641%,75.966851% 79.143646%,81.077348% 58.287293%);transform:translateX(0.000000%)}
 @media(prefers-reduced-motion:reduce){html[data-theme="osrs"] .site-top[data-osrs-header="cohesive"] .osrs-banner-pair{transition:none}}
 
-/* Five header figures double as the global include/exclude control. */
-.banner-frame{position:relative}
-.banner-member-toggles{position:absolute;z-index:7;inset:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));pointer-events:none}
-.banner-member-toggle{position:relative;min-width:0;border:0;background:transparent;color:#f2d89a;cursor:pointer;pointer-events:auto;padding:0}
-.banner-member-toggle>span{position:absolute;left:50%;bottom:4px;max-width:92%;transform:translateX(-50%);padding:3px 5px;border:1px solid #7f6238;border-radius:3px;background:#100b07dd;box-shadow:0 1px 5px #000b;color:#f2d89a;font:700 9px/1.15 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s,filter .15s,background .15s}
-.banner-member-toggle[aria-pressed="false"]>span{opacity:.6;filter:saturate(.35);text-decoration:line-through;background:#0b0907dd}
-.banner-member-toggle:focus-visible{outline:2px solid #f0cf79;outline-offset:-3px}
-.banner-member-toggle:focus-visible>span{opacity:1;background:#352512}
+/* The logo occupies the top centre of the 3:1 canvas. The link never
+   contains a button and the empty stone beside a player does nothing. */
+.banner-frame .banner-home-link{display:none}
+html[data-theme="osrs"] .banner-home-link{
+ position:absolute;z-index:2;left:30%;top:0;width:40%;aspect-ratio:3;cursor:pointer;
+}
+.banner-home-link:focus-visible,.banner-member-toggle:focus-visible{
+ outline:2px solid #f0cf79;outline-offset:-2px;
+}
 .banner-member-filter-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(hover:hover){.banner-member-toggle:hover{box-shadow:inset 0 0 0 1px #d4ae5a77;background:linear-gradient(transparent 65%,#6c4a1f22)}.banner-member-toggle:hover>span{opacity:1;background:#352512}}
-@media(max-width:700px){.banner-member-toggles{inset:4px}.banner-member-toggle>span{bottom:2px;padding:2px 3px;font-size:7.5px;max-width:96%}}
+.banner-member-toggles{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;
+ pointer-events:none;justify-self:center;width:100%;--name-height:24px;
+}
+/* Leave buttons unpositioned so the absolutely positioned pair inside
+   each one uses this one shared coordinate system for the clipped art. */
+.banner-member-toggle{
+ position:static;display:flex;align-items:flex-end;justify-content:center;
+ min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent;
+ color:#f2d89a;cursor:pointer;pointer-events:auto;touch-action:manipulation;
+}
+.banner-member-toggle>span:first-child{
+ display:flex;align-items:center;justify-content:center;
+ min-height:var(--name-height);max-width:100%;padding:2px;
+ font:600 8px/1.1 Arial,sans-serif;color:var(--pc,#f2d89a);
+ text-align:center;text-wrap:balance;text-shadow:0 1px 2px #000;
+}
+.banner-member-toggle[aria-pressed="false"]>span:first-child{color:#b4a997;text-decoration:line-through}
+.banner-member-toggle:focus-visible>span:first-child{color:white}
+@media(hover:hover){
+ .banner-member-toggle:hover>span:first-child{color:white;text-decoration:underline}
+ .banner-member-toggle:hover .osrs-banner-pair{filter:brightness(1.16)}
+}
+
+/* The five body centres after the offsets above are approximately
+   28%, 39%, 49.5%, 60.5% and 72%. Fill the gaps between shoulders for
+   touch, then include the pets just outside those columns. */
+html[data-theme="osrs"] .banner-member-toggles{
+ grid-area:1/1;aspect-ratio:3;grid-template-columns:repeat(5,11%);justify-content:center;
+ grid-template-rows:40% 60%;margin-bottom:var(--name-height);
+}
+html[data-theme="osrs"] .banner-member-toggle{grid-row:2;margin-bottom:calc(-1 * var(--name-height))}
+/* The transparent padding in some clipped layers covers other players.
+   Only the visible pet bounds extend the button outside its column. */
+html[data-theme="osrs"] .banner-member-toggle .osrs-banner-pair::after{
+ content:"";position:absolute;inset:var(--pet-bounds);pointer-events:auto;
+}
+[data-banner-player="poep aura"]{--pet-bounds:85% 76% 1% 18%}
+[data-banner-player="dikste"]{--pet-bounds:83% 66% 3% 29.6%}
+[data-banner-player="big dog aura"]{--pet-bounds:82% 53% 2% 42%}
+[data-banner-player="lijpste"]{--pet-bounds:83% 42% 2% 52.5%}
+[data-banner-player="lompste"]{--pet-bounds:74% 17% 2% 77%}
+@media(max-width:700px){
+ /* Scale just the five players and their buttons together. The wordmark
+    stays in place. The grid reserves room for feet and names below it. */
+ html[data-theme="osrs"] .banner-member-toggles{width:126%;margin-top:-2.5%}
+ .banner-member-toggle>span:first-child{font-size:clamp(7px,1.9vw,8px);padding-inline:1px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+}
+
+/* Modern shows only the middle three players. The outer two accounts
+   have name controls in the row below, never on another player's art. */
+html:not([data-theme="osrs"]) .banner-member-toggle{min-height:44px}
+html:not([data-theme="osrs"]) .banner-member-toggle:where([data-banner-member-toggle="dikste"],[data-banner-member-toggle="big dog aura"],[data-banner-member-toggle="lijpste"])::before{
+ content:"";position:absolute;bottom:100%;width:17%;aspect-ratio:1.04;left:41.5%;
+}
+html:not([data-theme="osrs"]) [data-banner-member-toggle="dikste"]::before{left:17%}
+html:not([data-theme="osrs"]) [data-banner-member-toggle="lijpste"]::before{left:65%}
+html:not([data-theme="osrs"]) .banner-member-toggle>span:first-child{align-self:center;border-bottom:2px solid currentColor}
+html:not([data-theme="osrs"]) .banner-member-toggle[aria-pressed="false"]>span:first-child{border-color:transparent}

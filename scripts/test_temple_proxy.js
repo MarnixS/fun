@@ -33,7 +33,7 @@ async function run() {
   const originalFetch = global.fetch;
   try {
     handler._test.resetCache();
-    let calls = [];
+    let calls = [], categoriesAvailable = true;
     global.fetch = async (url) => {
       calls.push(String(url));
       if (String(url).includes('temple-clog.json')) {
@@ -65,7 +65,7 @@ async function run() {
         return response({ data: [{ id: 1, name: 'Existing item', date_unix: 1_700_000_000, player }] });
       }
       if (String(url).includes('items.php')) return response({ data: { 1: 'Test item' } });
-      if (String(url).includes('categories.php')) return response({ other: { General: [1] } });
+      if (String(url).includes('categories.php')) return response(categoriesAvailable ? { other: { General: [1] } } : {data: {}});
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -113,7 +113,12 @@ async function run() {
     assert(calls.length > callCount, 'an explicit button refresh must bypass the in-memory cache');
     assert.equal(forced.headers.get('cache-control'), 'no-store');
 
+    assert(first.json.catalogSyncedAt > 0 && first.json.catalogSyncedAt <= first.json.fetchedAt);
+    categoriesAvailable = false;
     const retained = await handler.buildDocument(first.json);
+    assert(retained.fetchedAt > first.json.fetchedAt);
+    assert.equal(retained.catalogSyncedAt, first.json.catalogSyncedAt, 'a new player snapshot is not a successful map sync');
+    assert.deepEqual(retained.categories, first.json.categories, 'an unusable category response retains the saved categories');
     const retainedRepeat = retained.recent.find((row) => row.player === 'Big Dog Aura' && row.repeat_drop);
     assert.equal(retainedRepeat.group_previous_count, 5, 'a repeated raw Temple item cannot erase saved group totals');
     assert.equal(retainedRepeat.group_current_count, 6);
