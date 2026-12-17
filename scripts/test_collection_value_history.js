@@ -22,5 +22,5 @@ const {openPage,waitFor}=require('./audit_v25_jsdom');
  assert(/Backfilled|Backfill pending/.test(d.querySelector('[data-clog-value-history-range]').textContent));
  assert.equal(errors.length,0,errors.join('; '));
  console.log(`Advanced Collection Log current total and value-history panel passed: ${owned.size}/${expectedTotal}.`);
- dom.window.close();
+ process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});
