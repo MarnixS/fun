@@ -5,11 +5,10 @@
 @font-face{font-family:OSRSPetrockLight;src:url('../img/osrs-theme/fonts/Kingthings_Petrock_light-webfont.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
 /* Reserve the full 47px pillar silhouette plus a 13px gutter on each side of the 910px artwork. */
 html[data-theme="osrs"]{--osrs-frame-width:max(910px,100%);--osrs-content-width:min(1190px,calc(100% - 24px),calc(var(--osrs-frame-width) * .868131868));--bg:#000;--panel:#c7b17d;--panel2:#d1bd8c;--panel3:#baa16d;--edge:#70552e;--edge2:#382418;--gold:#544019;--gold2:#3f321a;--text:#21190e;--muted:#51432d;--green:#336312;--red:#8d251a;--shadow:#0007;background:#000;scrollbar-color:#85754c #21190f}
-/* Keep material detail independent of viewport width. The 1254px backdrop
-   repeats at 400 CSS pixels, covering 3x displays without enlarging its pixels. */
-html[data-theme="osrs"] body{position:relative;isolation:isolate;background-color:#080705;background-image:linear-gradient(90deg,#0008,#0003 15%,#0003 85%,#0008),url('../img/osrs-theme/stone-backdrop-hires.webp');background-position:center top;background-size:100% 100%,400px 400px;background-repeat:no-repeat,repeat;color:#21190e;font-family:Arial,Helvetica,sans-serif;font-size:var(--type-body);line-height:1.55}
+html[data-theme="osrs"] body{position:relative;isolation:isolate;background:#080705;color:#21190e;font-family:Arial,Helvetica,sans-serif;font-size:var(--type-body);line-height:1.55}
 .osrs-page-frame{display:none}
 html[data-theme="osrs"] .osrs-page-frame{display:block;position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+html[data-theme="osrs"] .osrs-stone{position:absolute;inset:0;z-index:-1;display:block}
 /* The 768px transparent canvas contains a 241px pillar at x=255. Size and
    position that silhouette inside the original 47/910 frame-width allocation.
    The wrapper clips off-screen pillars on phones without horizontal overflow. */
@@ -247,7 +246,10 @@ html[data-theme="osrs"] .osrs-navigation :focus-visible{outline-color:#b5e06c}
  html[data-theme="osrs"] .mast-stat small{font-size:10px}
  html[data-theme="osrs"] .mast-value-person{font-size:9px!important}
  html[data-theme="osrs"] .mast-value-person strong{font-size:9px}
+ html[data-theme="osrs"] .osrs-menu-link.osrs-overview{padding-inline:16px}
  html[data-theme="osrs"] .osrs-menu-box{padding:12px 9px 8px}
+ html[data-theme="osrs"] .osrs-menu-box h2{width:max-content;max-width:100%;margin-inline:auto;padding-inline:8px;background:#000}
+ html[data-theme="osrs"] .osrs-menu-box h2::before{display:none}
  html[data-theme="osrs"] .osrs-navigation-groups{gap:20px 9px}
  html[data-theme="osrs"] .osrs-menu-link{gap:5px;font-size:12px;overflow-wrap:anywhere}
  html[data-theme="osrs"] .osrs-menu-link .nav-badge{font-size:7px;padding:2px}
@@ -258,6 +260,13 @@ html[data-theme="osrs"] .osrs-navigation :focus-visible{outline-color:#b5e06c}
  html[data-theme="osrs"] main .grid{grid-template-columns:minmax(0,1fr)}
  html[data-theme="osrs"] main :is(.hypo-controls,.hypo-controls.has-raid-setting){grid-template-columns:minmax(0,1fr)}
  html[data-theme="osrs"] .mast-stat-xp b{font-size:clamp(13px,4.2vw,18px);letter-spacing:-.4px}
+}
+@media(max-width:360px){
+ html[data-theme="osrs"] .osrs-menu-link:has(.nav-badge){
+  display:grid;grid-template-columns:24px minmax(0,1fr);align-content:center;gap:2px 5px;
+ }
+ html[data-theme="osrs"] .osrs-menu-link:has(.nav-badge)>img{grid-row:span 2}
+ html[data-theme="osrs"] .osrs-menu-link .nav-badge{justify-self:start}
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="osrs"]{scroll-behavior:auto}}
 

@@ -19,6 +19,8 @@ for(const file of pages){
  dom.window.close();
 }
 const mobileCss=fs.readFileSync('docs/assets/mobile-ui.css','utf8'),mastCss=fs.readFileSync('docs/assets/mast-overview.css','utf8');
+assert.doesNotMatch(mobileCss,/\.osrs-navigation\s*\{[^}]*display\s*:\s*none/,'phones retain the illustrated Old School panels');
+assert.match(mobileCss,/html:not\(\[data-theme="osrs"\]\)[^{]*#primaryNavigation\s*\{\s*display:grid/,'the compact dropdown grid belongs to Modern');
 assert(mobileCss.includes('body[data-page="home"] .player-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important'),'phone Overview keeps two member cards per row');
 assert(mobileCss.includes('@media(min-width:480px) and (max-width:700px)'),'wide phones use tablet-like navigation');
 assert(mastCss.includes('min-height:82px'),'mobile mast cards are compact');

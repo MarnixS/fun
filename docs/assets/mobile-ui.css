@@ -1,11 +1,9 @@
 .mobile-view-picker{display:none}
-/* Use the site's existing dropdown controls on both mobile themes, including
-   keyboard navigation, outside-tap dismissal and focus management. */
+/* Only Modern uses the compact dropdowns. Old School keeps its four
+   illustrated link panels at all widths, including touch screens. */
 @media(max-width:950px){
  .main-nav{position:relative!important;top:auto!important;z-index:10}
- html[data-theme="osrs"] .main-nav{margin-bottom:0}
- html[data-theme="osrs"] .main-nav:has(#primaryNavigation) .osrs-navigation{display:none}
- html body .main-nav>#primaryNavigation{
+ html:not([data-theme="osrs"]) body .main-nav>#primaryNavigation{
   display:grid!important;grid-template-columns:1.12fr 1.28fr .83fr 1fr .77fr;
   grid-template-areas:"overview logs levels records other";align-items:stretch;
   gap:3px;padding:5px 0;overflow:visible!important;
@@ -27,7 +25,6 @@
  #primaryNavigation .nav-trigger{flex-direction:column;gap:3px}
  #primaryNavigation .nav-trigger::after{content:"";border:4px solid transparent;border-bottom:0;border-top-color:currentColor}
  #primaryNavigation .nav-trigger[aria-expanded="true"]::after{transform:rotate(180deg)}
- html[data-theme="osrs"] #primaryNavigation :is(.nav-link,.nav-trigger){background:#080703;border-color:#51412b;border-radius:0;color:#a1c857}
  #primaryNavigation :is(.active,[aria-expanded="true"]){color:#fff!important;box-shadow:inset 0 -2px #e4c587}
  #primaryNavigation .nav-dropdown-panel{
   position:static!important;grid-column:1/-1;grid-row:2;min-width:0;width:100%;

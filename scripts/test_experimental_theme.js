@@ -19,6 +19,11 @@ async function finishModern(page){page.d.querySelector('#modernThemeStyles').dis
  assert.equal(d.querySelector('[data-theme-choice][data-selected="true"]').textContent,'Old School');
  assert.equal(d.querySelectorAll('.osrs-menu-box').length,4);assert.equal(d.querySelectorAll('[data-osrs-banner]').length,0);assert.equal(d.querySelectorAll('.group-banner[data-osrs-header="cohesive"]').length,1);assert.equal(d.querySelectorAll('[data-osrs-pets]').length,0);assert.equal(d.querySelectorAll('[data-osrs-nav]').length,1);
  assert.equal(d.querySelectorAll('.osrs-menu-link').length,d.querySelectorAll('.nav-inner .nav-link').length);
+ assert.deepEqual([...d.querySelectorAll('.osrs-menu-box h2')].map(h=>h.textContent),['Collection Log','Stats','Records','Other']);
+ for(const link of d.querySelectorAll('.osrs-menu-link')){
+  const icon=link.querySelector('img')?.getAttribute('src');
+  assert(icon&&fs.existsSync('docs/'+icon),'Old School icon for '+link.textContent);
+ }
  assert(d.querySelector('[data-osrs-nav] a[href="cumulative-xp.html"]'));assert(!d.querySelector('[data-osrs-nav] a[href="nemesis.html"]'));assert(d.querySelector('.experimental-card a[href="nemesis.html"]'));
  assert(!d.querySelector('[data-osrs-nav] a[href="history.html"]'));assert(d.querySelector('.experimental-card a[href="history.html"]'));
  const featurePages=['gim.html','hypothetical.html','rng.html','goals.html','cumulative-xp.html','kc-comparison.html'],featureSources=[];
@@ -46,6 +51,10 @@ async function finishModern(page){page.d.querySelector('#modernThemeStyles').dis
  for(const file of ['../index.html',...fs.readdirSync('docs').filter(f=>f.endsWith('.html'))]){
   const text=fs.readFileSync('docs/'+file,'utf8');if(!text.includes('assets/v21-nav.js'))continue;
   const page=new JSDOM(text).window.document;assert.equal(page.documentElement.dataset.theme,'osrs',file+': Old School before scripts');
+  const tile=page.querySelector('.osrs-page-frame pattern#stone-tile');
+  assert(tile&&tile.querySelector('image'),file+': shared stone pattern');
+  const textures=new Set([...tile.querySelectorAll('image')].map(image=>image.getAttribute('href')));
+  assert.deepEqual([...textures],['img/osrs-theme/stone-backdrop-hires.webp'],file+': reuse one stone asset');
   const style=page.querySelector('head #osrsThemeStyles');assert(style&&style.rel==='stylesheet'&&!style.media&&!style.disabled,file+': parser-discovered render-blocking theme CSS');
   assert(text.indexOf('id="osrsThemeStyles"')<text.indexOf('src="assets/experimental-theme.js'),file+': CSS precedes theme bootstrap');assert(!page.querySelector('[href*="modern-theme.css"]'),file+': Modern palette stays deferred');
   assert.equal(page.querySelectorAll('#osrsThemeSwitch').length,1);assert.equal(page.querySelectorAll('.osrs-page-frame[aria-hidden="true"]').length,1,file+': one decorative page frame');assert.equal(page.querySelector('.group-banner').getAttribute('src'),'img/osrs-theme/united-gimps-cutout-banner.webp',file+': transparent banner before scripts');assert.equal(page.querySelector('.group-banner').dataset.modernSrc,'img/united-gimps-banner.webp');page.defaultView.close();
