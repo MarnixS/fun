@@ -22,6 +22,6 @@ async function run(){
   await waitFor(()=>{const s=sd.querySelector('#v21ModalChart svg');return s&&+s.dataset.rangeEnd-+s.dataset.rangeStart===days*86400000},'modal exact range');
  }
  assert.equal(errors.length+stats.errors.length,0,[...errors,...stats.errors].join('; '));
- console.log('The gains timeline and Current Stats skill modals keep exact selected date ranges');
+ console.log('The gains timeline and Skill comparison charts keep exact selected date ranges');
 }
 run().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)});

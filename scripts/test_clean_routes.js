@@ -12,6 +12,11 @@ const pages=fs.readdirSync('site/pages').filter(n=>n.endsWith('.html'));
   assert.equal(d.querySelector('link[rel=canonical]').href,'https://ugimps.com/'+slug);
   assert.equal(d.querySelector('link[rel=icon][type="image/png"]').getAttribute('href'),'/favicon.png');
   assert(d.querySelectorAll('.nav-link').length>10,'real navigation renders at the clean URL');
+  if(slug==='news'){
+   const archive=d.querySelectorAll('.news-archive-links a');
+   assert(archive.length,'News has archive links');
+   for(const a of archive)assert(d.getElementById(a.hash.slice(1)),'News archive target '+a.hash);
+  }
   const xp=d.querySelector('.mast-stat-xp');if(xp){assert.equal(xp.getAttribute('href'),'/cumulative-xp');assert.equal(xp.dataset.ugSection,'cumulativeSummary')}
   for(const a of d.querySelectorAll('a[href]')){
    const u=new URL(a.href);if(u.origin!==w.location.origin||!w.UGRoutes.file(u.href))continue;

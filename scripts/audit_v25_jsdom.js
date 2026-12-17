@@ -242,6 +242,23 @@ async function testHiscoresFilterAndModal() {
   const { document } = window;
   await waitFor(() => document.querySelectorAll('#currentSkillsTable thead th').length === 6, 'five-member Hiscores');
   assert.deepEqual(checked(document), ALL);
+  const profiles = JSON.parse(fs.readFileSync('docs/data/wom-cache.json')).profiles;
+  function checkTotals(keys) {
+    const level = document.querySelector('#currentSkillsTable #current-stats-total-level');
+    const xp = level.nextElementSibling;
+    assert.equal(xp.id, 'current-stats-total-xp');
+    assert.equal(xp.cells[0].textContent, 'Total XP');
+    for (const [row, field] of [[level, 'level'], [xp, 'experience']]) {
+      const expected = keys.map(key => profiles[key].latestSnapshot.data.skills.overall[field]);
+      const ranks = [...new Set(expected)].sort((a,b) => b-a);
+      assert.equal(row.cells.length, keys.length+1);
+      expected.forEach((value,i) => {
+        assert.equal(row.cells[i+1].firstChild.textContent, value.toLocaleString('en-GB'));
+        assert(row.cells[i+1].classList.contains('rank-'+(1+ranks.indexOf(value))));
+      });
+    }
+  }
+  checkTotals(ALL);
 
   click(window, document.querySelector('#statsMemberPicker input[value="poep aura"]'));
   click(window, document.querySelector('#statsMemberPicker input[value="lompste"]'));
@@ -249,7 +266,8 @@ async function testHiscoresFilterAndModal() {
   assert.deepEqual(checked(document), ALL.slice(0, 3));
   assert.deepEqual(JSON.parse(window.localStorage.getItem(MEMBER_KEY)), ALL.slice(0, 3));
 
-  click(window, document.querySelector('[data-v21-skill]'));
+  checkTotals(ALL.slice(0, 3));
+  click(window, document.querySelector('#current-stats-total-xp [data-v21-skill="overall"]'));
   await waitFor(() => document.querySelector('#v21MetricModal')?.getAttribute('aria-hidden') === 'false', 'skill modal');
   assert.equal(document.querySelectorAll('#v21ModalMembers input').length, 0, 'modal has no conflicting member filter');
   assert.match(document.querySelector('#v21ModalMembers').textContent, /Dikste, Big Dog Aura, Lijpste/);

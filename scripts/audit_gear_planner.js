@@ -11,6 +11,7 @@ server.listen(0,'127.0.0.1',async()=>{const doms=[];try{
  const fixtureOptions={fetchLog:requests,deployedDocs:{temple:templeFixture}};
  const page=await openPage('gear-planner.html?boss=tombs_of_amascut',fixtureOptions);doms.push(page.dom);const w=page.dom.window,d=w.document;
  await waitFor(()=>w.UGGearPlanner?.result,'gear planner ready');
+ assert(!requests.some(r=>new URL(r.url).pathname.endsWith('/data/wom-cache.json')),'gear planner should start with the summary');
  const change=(id,value)=>{const input=d.querySelector(id);input.value=value;input.dispatchEvent(new w.Event('change',{bubbles:true}))};
  const fill=(id,value)=>{const input=d.querySelector(id);input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}))};
  assert.equal(d.querySelectorAll('#gp-dps-ammo').length,1);assert.equal(d.querySelectorAll('[data-player-combat]').length,0,'combat fields are not duplicated on player cards');assert.equal(d.querySelector('#gp-dps-prayerMelee').value,'best');assert.equal(d.querySelector('#gp-dps-prayerRanged').value,'best');assert.equal(d.querySelector('#gp-dps-prayerMagic').value,'best');assert.equal(d.querySelector('#gp-dps-scope').value,'dikste');assert(!d.querySelector('#gp-dps-scope option[value=team]'),'no combat editor applies to everyone');assert(d.querySelector('#gp-prayer-evidence').textContent.includes('Dexterous prayer scroll: logged by'));

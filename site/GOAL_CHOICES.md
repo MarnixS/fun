@@ -10,7 +10,7 @@ requires the player edit code and preserves the API’s version check and save
 semantics. Existing saved goals and edit codes are untouched. There remains
 one shared goal per player. Failed publishing retains the selected draft.
 
-Level and XP goals link to Current Stats with the metric and player in the
+Level and XP goals link to Skill comparison with the metric and player in the
 address; their corresponding charts open automatically. Boss goals link to
 KC comparison with the exact boss and player selected, including zero-count
 bosses. Those views offer matching Set goal links back to the chooser.

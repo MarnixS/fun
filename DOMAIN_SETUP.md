@@ -67,7 +67,7 @@ Pages, and its scripts are excluded from the Vercel upload.
 
 Completed on 5 October 2026: the root homepage and return-to-Overview navigation,
 all five members' saved WOM/Temple data, and shared goals with editing controls
-loaded on the new HTTPS origin. Collection Log, Current Stats, Chronicle, Goals,
+loaded on the new HTTPS origin. Collection Log, Skill comparison, Chronicle, Goals,
 RNG and Nemesis pages, and the RuneScape font all returned HTTP 200. The goals API
 returned 200 with publishing enabled and allowed origin `https://ugimps.com`.
 No WOM/Temple refresh or goal write was used for verification. GitHub's full

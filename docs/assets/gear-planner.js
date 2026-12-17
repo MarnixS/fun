@@ -116,12 +116,22 @@ $('#gp-stock-reset').addEventListener('click',()=>{overrides={group:{},personal:
 $('#gp-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);$('#gp-copy').textContent='Encounter link copied'}catch{$('#gp-copy').textContent='Use this page’s URL to share the encounter'}});
 function renderMembers(){U.renderMemberPicker($('#gp-members'),selected,next=>{selected=U.saveMemberSelection(next);renderMembers();run()},{title:'Players to equip (1–5)',subtitle:'Selected players need their gear at the same time; all five members still supply the pool.',availability:model.known,compact:true})}
 function migrateLegacyStock(){for(const item of Object.values(D.items).filter(item=>item.legacyPersonal)){const owners=Object.values(overrides.personal||{}).filter(values=>Object.hasOwn(values,item.name));if(!owners.length)continue;if(!Object.hasOwn(overrides.group,item.name)){const stock=M.stock(model,U.PLAYERS,{overrides,craft:false,respectLevels:false});overrides.group[item.name]=stock.shared.get(item.name)||0}for(const values of owners)delete values[item.name]}}
-async function updateLogs(){const doc=await U.loadClog(),previous=$('#gp-boss').value;model=C.build(doc,U.PLAYERS);migrateLegacyStock();const keys=Object.keys((await U.loadWom().catch(()=>null))?.profiles?.[U.ALL_KEYS[0]]?.latestSnapshot?.data?.bosses||{});encounters=M.encounterList(model,keys);renderBosses(previous||params.get('boss')||saved.boss||'tombs_of_amascut');renderMembers()}
-async function updateLevels(){const doc=await U.loadWom();levels=Object.fromEntries(U.PLAYERS.map(p=>[p.key,Object.fromEntries(Object.entries(U.snapData(doc,p.key)?.skills||{}).map(([n,v])=>[n,v.level]))]));if(model)run()}
+// Build the encounter list and combat levels from the same five profiles.
+// renderBosses already starts the calculation, so enqueue just one worker.
+async function updatePlanner(){
+ const [log,wom]=await Promise.all([U.loadClog(),U.loadCurrentWom()]);
+ const previous=$('#gp-boss').value;
+ model=C.build(log,U.PLAYERS);
+ migrateLegacyStock();
+ levels=Object.fromEntries(U.PLAYERS.map(p=>[p.key,Object.fromEntries(Object.entries(U.snapData(wom,p.key)?.skills||{}).map(([name,value])=>[name,value.level]))]));
+ encounters=M.encounterList(model,Object.keys(U.snapData(wom,U.ALL_KEYS[0])?.bosses||{}));
+ renderMembers();
+ renderBosses(previous||params.get('boss')||saved.boss||'tombs_of_amascut');
+}
 for(const p of U.PLAYERS)$('#gp-stock-owner').add(new Option(p.name+' · personal gear',p.key));
 if(['auto','melee','ranged','magic'].includes(params.get('method')))$('#gp-method').value=params.get('method');
-U.onDataUpdate(async ev=>{if(ev.detail?.key===U.TKEY){await updateLogs();run()}else if(ev.detail?.key===U.WKEY)await updateLevels()});
+U.onDataUpdate(ev=>{if([U.TKEY,U.WKEY].includes(ev.detail?.key))return updatePlanner()});
 window.addEventListener('ug:members-changed',ev=>{const next=new Set(ev.detail?.keys||[]);if(next.size&&!U.sameSelection(next,selected)){selected=next;if(model){renderMembers();run()}}});
 window.UGGearPlanner={get result(){return result},get model(){return model},get settings(){return settings()},recalculate:run};
-Promise.all([updateLevels(),updateLogs()]).then(run).catch(error=>{$('#gp-status').textContent='Saved gear data could not be loaded: '+error.message});
+updatePlanner().catch(error=>{$('#gp-status').textContent='Saved gear data could not be loaded: '+error.message});
 })();

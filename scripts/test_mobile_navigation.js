@@ -7,6 +7,12 @@ for(const file of pages){
  const media={matches:true,addEventListener(type,fn){assert.equal(type,'change');resize=fn}};w.matchMedia=()=>media;Object.defineProperty(d,'readyState',{value:'interactive'});w.eval(source);
  const nav=d.querySelector('.nav-inner'),logs=d.querySelector('[aria-controls="nav-logs"]'),levels=d.querySelector('[aria-controls="nav-levels"]');
  assert(!d.querySelector('.mobile-menu-toggle'),file);assert.equal(nav.querySelectorAll('.nav-trigger').length,4);assert.equal(nav.querySelector('[aria-controls="nav-other"] span:nth-child(2)').textContent,'Other');assert(d.querySelector('#nav-other a[href="faq.html"]'));assert(d.querySelector('#nav-other a[href="news.html"]'));assert(d.querySelector('#nav-other a[href="experimental.html"] .nav-badge'));assert(!d.querySelector('#nav-record a[href="group-chemistry.html"]'));assert(!d.querySelector('#nav-record a[href="history.html"]'));assert(d.querySelector('#nav-levels a[href="cumulative-xp.html"]'));assert(!d.querySelector('#nav-record a[href="nemesis-beta.html"]'));assert(!d.querySelector('#nav-record a[href="nemesis.html"]'));assert(!nav.querySelector(':scope > a[href="faq.html"]'));logs.click();assert.equal(d.querySelector('#nav-logs').hidden,false);
+ assert.equal(d.querySelector('#nav-levels a[href="hiscores.html"] span:last-child').textContent,'Skill comparison');
+ assert.equal(d.querySelector('a[href="kc-comparison.html"] span:last-child').textContent,'KC comparison');
+ if(file==='hiscores.html'){
+  assert.equal(d.title,'Skill comparison · The United Gimps');
+  assert.equal(d.querySelector('main h2').textContent,'Skill comparison');
+ }
  // Changing focus must not collapse a flowing menu before the second tap finishes.
  logs.parentElement.dispatchEvent(new w.FocusEvent('focusout',{bubbles:true,relatedTarget:levels}));assert.equal(d.querySelector('#nav-logs').hidden,false);levels.click();assert(d.querySelector('#nav-logs').hidden);assert.equal(d.querySelector('#nav-levels').hidden,false);assert.equal(d.querySelectorAll('.nav-dropdown-panel:not([hidden])').length,1);
  levels.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert(d.querySelector('#nav-levels').hidden);assert.equal(d.activeElement,levels);

@@ -62,7 +62,7 @@ function sourceKey(source){
  return null
 }
 function coxPreReworkKc(wom,p,source,currentKc){
- const metric=source==='CHAMBERS_OF_XERIC_CM_COMPLETIONS'?'chambers_of_xeric_challenge_mode':'chambers_of_xeric',rows=wom?.snapshots?.[p.key];
+ const metric=source==='CHAMBERS_OF_XERIC_CM_COMPLETIONS'?'chambers_of_xeric_challenge_mode':'chambers_of_xeric',rows=wom?.coxHistory?.[p.key]??wom?.snapshots?.[p.key];
  if(!Array.isArray(rows))return null;
  let bestTime=-Infinity,best=null;
  for(const s of rows){const t=Date.parse(s?.createdAt||s?.created_at||'');if(!Number.isFinite(t)||t>COX_REWORK_AT||t<bestTime)continue;const n=s?.data?.bosses?.[metric]?.kills;if(Number.isFinite(n)&&n>=0){bestTime=t;best=n}}

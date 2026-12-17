@@ -72,6 +72,18 @@ function historicalSources(doc){
  host.querySelector('[data-historical-rows]').innerHTML=rows.map(row=>'<li>'+escapeHtml(player(row.key).name)+' · '+escapeHtml(row.createdAt.slice(0,10))+' · '+fmt(row.data.skills.overall.level)+' total level'+(row.provenance.assumedSkills?.length?' · carried forward: '+row.provenance.assumedSkills.map(nice).join(', '):'')+(row.provenance.unallocatedLevels?' · '+row.provenance.unallocatedLevels+' levels in the visible total cannot be assigned to individual skills.':'')+'</li>').join('');
 }
 async function loadWom(){const doc=await loadDocument(WKEY,'data/wom-cache.json','profiles');historicalSources(doc);return doc}
+// A full sync, a local override or an older summary must never lose data
+// just because the current page can usually work from the compact copy.
+async function loadCurrentWom({chambers=false}={}){
+ if(documents.has(WKEY)||pending.has(WKEY))return loadWom();
+ try{
+  const lite=await loadWomLite();
+  if(documents.has(WKEY)||pending.has(WKEY))return loadWom();
+  if((!chambers||lite.coxHistory)&&!localStorage.getItem(WKEY)&&
+     !(Number(localStorage.getItem('ug-v29-wom-version'))>Number(lite.fetchedAt)))return lite;
+ }catch{/* Fall back to the full shared and browser baselines. */}
+ return loadWom();
+}
 async function loadClog(){return loadDocument(TKEY,'data/temple-clog.json','players')}
 function snapData(w,key){return w?.profiles?.[key]?.latestSnapshot?.data||w?.profiles?.[key]?.latest_snapshot?.data||null}
 function player(key){return PLAYERS.find(p=>p.key===key)}
@@ -188,8 +200,8 @@ document.addEventListener('click',e=>{if(e.target.closest?.('.seg button,.modal-
 function installDataNotifications(){if(window.__ugDataNotifyInstalled)return;window.__ugDataNotifyInstalled=true;window.addEventListener('storage',async e=>{if(e.key!==WKEY&&e.key!==TKEY)return;let doc=localJSON(e.key);if(!doc){documents.delete(e.key);doc=await(e.key===WKEY?loadWom():loadClog())}window.dispatchEvent(new CustomEvent('ug:data-updated',{detail:{key:e.key,document:doc,source:'storage'}}))})}
 function renderSharedMemberPicker(){const page=document.body?.dataset?.page;if(!['home','history','time','goals'].includes(page))return;let host=$('#statsMemberPicker');if(!host){host=document.createElement('div');host.id='statsMemberPicker';host.className='v21-filter-wrap';($('#pageNotice')||$('.data-strip'))?.insertAdjacentElement('afterend',host)}renderMemberPicker(host,loadMemberSelection(),next=>saveMemberSelection(next),{title:page==='time'?'Members in comparison':'Members across this site',subtitle:page==='time'?'Choose the date below.':'Tap a player here or in the banner to change the selection.',fallback:ALL_KEYS})}
 function installMemberSelection(){window.addEventListener('storage',e=>{if(e.key===MKEY||e.key===null){unsavedSelection=null;window.dispatchEvent(new CustomEvent('ug:members-changed',{detail:{keys:[...loadMemberSelection()]}}))}});window.addEventListener('ug:members-changed',renderSharedMemberPicker);renderSharedMemberPicker()}
-function loadNav(){if(document.querySelector('script[data-v21-nav]'))return;const s=document.createElement('script');s.src='assets/v21-nav.js?v=69';s.dataset.v21Nav='1';document.head.append(s)}
-window.UGV21={itemLink,metricLink,summaryMetric,skillIconUrl,skillIcon,escapeHtml,PLAYERS,CORE_KEYS,ALL_KEYS,PERIODS,$,$$,fmt,fmt1,compact,nice,loadWom,loadClog,loadSiteSummary,loadWomLite,loadClogLite,historicalSources,onDataUpdate,snapData,player,WKEY,TKEY,MKEY,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker,closeGraphModal,showGraphModal,enhanceAccessibility};
+function loadNav(){if(document.querySelector('script[data-v21-nav]'))return;const s=document.createElement('script');s.src='assets/v21-nav.js?v=70';s.dataset.v21Nav='1';document.head.append(s)}
+window.UGV21={itemLink,metricLink,summaryMetric,skillIconUrl,skillIcon,escapeHtml,PLAYERS,CORE_KEYS,ALL_KEYS,PERIODS,$,$$,fmt,fmt1,compact,nice,loadWom,loadClog,loadSiteSummary,loadWomLite,loadCurrentWom,loadClogLite,historicalSources,onDataUpdate,snapData,player,WKEY,TKEY,MKEY,cleanSelection,loadMemberSelection,saveMemberSelection,sameSelection,renderMemberPicker,closeGraphModal,showGraphModal,enhanceAccessibility};
 function init(){installObserver();installDataNotifications();installMemberSelection();loadNav();enhanceAccessibility(document)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

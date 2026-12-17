@@ -1,6 +1,42 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 
+// Only Overview consumes saved period gains. Detailed graphs and records
+// read the original history, including ranks, boss gains and efficiency.
+function skillGains(periods){
+  const result={};
+  for(const [period,players] of Object.entries(periods||{})){
+    result[period]={};
+    for(const [key,row] of Object.entries(players||{})){
+      if(!row?.data)continue;
+      const skills={};
+      for(const [name,skill] of Object.entries(row.data.skills||{})){
+        skills[name]={experience:{gained:skill?.experience?.gained},level:{gained:skill?.level?.gained}};
+      }
+      result[period][key]={startsAt:row.startsAt,endsAt:row.endsAt,data:{skills}};
+    }
+  }
+  return result;
+}
+
+// RNG needs the two Chambers counters at the loot rework, not every stat
+// on every date. Keep the first observation of each change so the luck
+// model remains the sole owner of the cutoff date and its handling of gaps.
+function chambersHistory(rows){
+  const last={},changes=[];
+  for(const row of rows){
+    const bosses={};
+    for(const name of ['chambers_of_xeric','chambers_of_xeric_challenge_mode']){
+      const kills=row.data?.bosses?.[name]?.kills;
+      if(!Number.isFinite(kills)||kills<0||kills===last[name])continue;
+      last[name]=kills;
+      bosses[name]={kills};
+    }
+    if(Object.keys(bosses).length)changes.push({createdAt:row.createdAt,data:{bosses}});
+  }
+  return changes;
+}
+
 function buildSummary(wom,temple,prices){
   const PLAYERS=[
     {key:'dikste',name:'Dikste',color:'#a99bb8'},
@@ -18,17 +54,21 @@ function buildSummary(wom,temple,prices){
     return [...map.values()].sort((a,b)=>millis(a.createdAt)-millis(b.createdAt));
   }
   function nearestBefore(rows,target){let best=null;for(const row of rows){if(millis(row.createdAt)<=target)best=row;else break}return best||rows[0]||null}
-  const profiles={},liteSnapshots={},historicalSources=[];
+  const profiles={},liteSnapshots={},coxHistory={},historicalSources=[];
   for(const key of KEYS)for(const row of wom?.snapshots?.[key]||[])if(row?.provenance?.kind==='historical-screenshot'&&row?.createdAt)historicalSources.push({key,createdAt:row.createdAt,data:{skills:{overall:{level:Number(row.data?.skills?.overall?.level)||0}}},provenance:row.provenance});
   historicalSources.sort((a,b)=>millis(a.createdAt)-millis(b.createdAt));
   for(const key of KEYS){
     const profile=wom?.profiles?.[key]||{},latest=latestSnapshot(profile),rows=snapshots(key),keep=new Map();
     if(rows[0])keep.set(String(rows[0].createdAt),rows[0]);
-    if(latest)keep.set(String(latest.createdAt),latest);
+    coxHistory[key]=chambersHistory(rows);
     const end=rows.at(-1),endMs=millis(end?.createdAt);
     for(const days of [7,30,90,180,365]){const row=nearestBefore(rows,endMs-days*DAY);if(row)keep.set(String(row.createdAt),row)}
     profiles[key]={latestSnapshot:latest};
-    liteSnapshots[key]=[...keep.values()].sort((a,b)=>millis(a.createdAt)-millis(b.createdAt));
+    // Every consumer adds the latest snapshot from profiles. Other
+    // anchors only supply skills for recent gains and level comparisons.
+    keep.delete(String(latest?.createdAt));
+    liteSnapshots[key]=[...keep.values()].sort((a,b)=>millis(a.createdAt)-millis(b.createdAt))
+      .map(({id,createdAt,provenance,data})=>({id,createdAt,...(provenance?{provenance}:{}),data:{skills:data.skills||{}}}));
   }
   function validLog(log){const d=log?.data??log;return !!(log&&!log.error&&!log.errors&&d?.items&&typeof d.items==='object')}
   function logItems(log){
@@ -120,8 +160,8 @@ function buildSummary(wom,temple,prices){
   for(const item of Object.values(priceData))for(const side of ['high','low']){const t=Number(item?.[side+'Time']);if(Number(item?.[side])>0&&Number.isFinite(t)&&t>0&&t<=priceFetched/1000)sourceLatestAt=Math.max(sourceLatestAt,t*1000)}
   const generatedAt=Math.max(Number(wom?.fetchedAt)||0,Number(temple?.fetchedAt)||0,Number(prices?.fetchedAt)||0);
   return{
-    version:1,generatedAt,
-    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:wom?.gains||{},snapshots:liteSnapshots,historicalSources},
+    version:2,generatedAt,
+    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:skillGains(wom?.gains),snapshots:liteSnapshots,coxHistory,historicalSources},
     temple:{source:temple?.source||'Collection Log via TempleOSRS',fetchedAt:Number(temple?.fetchedAt)||0,catalogSyncedAt:Number(temple?.catalogSyncedAt)||0,players:litePlayers,catalog:temple?.catalog||{},membersWithClog:synced.length,groupSize:5},
     mast:{
       groupLog:{got:obtained.size,known,completed,totalCategories:categories.length,synced:synced.length,unsynced:PLAYERS.filter(p=>!synced.includes(p.key)).map(p=>p.name)},

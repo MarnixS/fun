@@ -3,10 +3,25 @@
 const U=window.UGV21,M=window.UGClogBetaModel,L=window.UGClogLuck;
 if(!U||!M||!L||!['gim','rng'].includes(document.body.dataset.page))return;
 const {$,$$,fmt,escapeHtml:esc}=U;
-let doc=null,wom=null,model=null,selected=U.loadMemberSelection(),view='scored',lens='meaningful',search='',prices=null,metricCache=new Map(),excludedCache=new Map();
+let doc=null,wom=null,model=null,selected=U.loadMemberSelection(),view='scored',lens='meaningful',search='',prices=null;
+const metricCache=new Map(),excludedCache=new Map(),statsCache=new Map();
+const idsByName=new Map();
+let itemIds=[],displayedExclusions=null;
+function setLog(next){
+ doc=next;
+ model=M.build(doc,U.PLAYERS);
+ const ids=new Set(model.names.keys());
+ for(const counts of model.counts.values())for(const id of counts.keys())ids.add(id);
+ itemIds=[...ids];
+ idsByName.clear();
+ for(const id of itemIds){
+  const name=String(model.names.get(id)||'').toLowerCase();
+  if(!idsByName.has(name))idsByName.set(name,+id);
+ }
+ reset();
+}
 
 function selectedPlayers(){return U.PLAYERS.filter(p=>selected.has(p.key)&&model?.known.has(p.key))}
-function modelIds(){const ids=new Set(model?.names?.keys?.()||[]);for(const m of model?.counts?.values?.()||[])for(const id of m.keys())ids.add(id);return [...ids]}
 function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 function invNorm(p){
  p=clamp(+p,1e-6,1-1e-6);
@@ -50,17 +65,18 @@ const COMPONENT_SETS={
  nox:{names:['noxious point','noxious blade','noxious pommel'],label:'Noxious halberd'},
  soulreaper:{names:['eye of the duke',"siren's staff","leviathan's lure","executioner's axe head"],label:'Soulreaper axe'}
 };
-let portfolioCache=new Map();
+const portfolioCache=new Map();
 function fullGroupPlayers(){return U.PLAYERS.filter(p=>model?.known.has(p.key))}
 function contextPlayers(m){
  const keys=new Set(Array.isArray(m?.players)?m.players:[]);
  return keys.size?fullGroupPlayers().filter(p=>keys.has(p.key)):fullGroupPlayers()
 }
 function portfolioCounts(m){
- const ps=contextPlayers(m),key=ps.map(p=>p.key).sort().join('|')||'none';
+ const key=m?.players?.join('|')||'all';
  if(portfolioCache.has(key))return portfolioCache.get(key);
+ const ps=contextPlayers(m);
  const map=new Map();
- for(const id of modelIds()){
+ for(const id of itemIds){
   const name=String(model.names.get(id)||'').trim().toLowerCase();if(!name)continue;
   const q=countFor(id,ps);map.set(name,(map.get(name)||0)+q)
  }
@@ -77,7 +93,6 @@ function personalUnlockRedundancy(profile,m){
  const f=outside<=0?1:outside===1?.75:outside===2?.65:outside===3?.58:.54;
  return{f,label:outside?outside+' other group member'+(outside===1?' already has ':'s already have ')+m.name:null}
 }
-function sumPortfolio(regex,m){let n=0;for(const [name,q] of portfolioCounts(m))if(regex.test(name))n+=q;return n}
 function impactProfile(m){
  const id=+m?.id,explicit=EXPLICIT_IMPACT[id];
  if(explicit&&Number.isFinite(+explicit.score))return{base:+explicit.score,label:explicit.label||'reviewed item utility',kind:explicit.kind||'shareable',set:explicit.set||null};
@@ -101,7 +116,7 @@ function copyUtility(profile,m){
  return 1
 }
 function itemIdByName(name){
- const low=String(name||'').toLowerCase();for(const id of modelIds())if(String(model.names.get(id)||'').toLowerCase()===low)return +id;return null
+ return idsByName.get(String(name||'').toLowerCase())??null
 }
 function completedUntradeableSets(set,m){
  const ids=set.names.map(itemIdByName);if(ids.some(x=>x==null))return 0;
@@ -123,7 +138,9 @@ function synergyUtility(m,profile){
  const tbow=portfolioCount('twisted bow',m),dex=portfolioCount('dexterous prayer scroll',m);
  const shadow=portfolioCount("tumeken's shadow (uncharged)",m),scythe=portfolioCount('scythe of vitur (uncharged)',m);
  const enhanced=portfolioCount('enhanced crystal weapon seed',m),armourSeeds=portfolioCount('crystal armour seed',m);
- const ancestral=sumPortfolio(/^ancestral (hat|robe top|robe bottom)$/,m),masori=sumPortfolio(/^masori (mask|body|chaps)$/,m);
+ const counts=portfolioCounts(m);
+ const ancestral=(counts.get('ancestral hat')||0)+(counts.get('ancestral robe top')||0)+(counts.get('ancestral robe bottom')||0);
+ const masori=(counts.get('masori mask')||0)+(counts.get('masori body')||0)+(counts.get('masori chaps')||0);
  const claws=portfolioCount('dragon claws',m),zcb=portfolioCount('zaryte crossbow',m),lb=portfolioCount('lightbearer',m);
  if(n==='twisted bow'&&dex>0){f+=.12;reasons.push('Rigour access in group')}
  if(n==='twisted bow'&&masori>=3){f+=.06;reasons.push('Masori support')}
@@ -297,20 +314,26 @@ function independentUnits(metrics){
 function cappedZ(z){return clamp(z,-3.5,3.5)}
 function luckScore(z){if(!Number.isFinite(z))return null;const t=Math.tanh(.35*z);return clamp(z>=0?5+5*t:5+4*t,1,10)}
 function scoreText(v){return Number.isFinite(v)?v.toFixed(1)+'/10':'—'}
-async function loadPrices(){prices=await window.UGPrices.load();return prices}
+async function loadPrices(){
+ const next=await window.UGPrices.load();
+ if(next===prices)return;
+ prices=next;
+ statsCache.clear();
+ if(model&&wom)render();
+}
 function price(id){return window.UGPrices.price(id)}
 function countFor(id,ps){let n=0;for(const p of ps){const v=model.counts.get(p.key)?.get(+id);if(Number.isFinite(v))n+=v}return n}
 
 function metricsFor(ps){
  const key=ps.map(p=>p.key).sort().join('|');if(metricCache.has(key))return metricCache.get(key);
  const out=[];
- for(const id of modelIds()){const name=model.names.get(id)||'Item '+id;let r=null;try{r=L.calculate(id,name,ps,wom,model,U,doc)}catch{}if(!r||!Number.isFinite(r.percentile))continue;const z=invNorm(r.percentile);if(Number.isFinite(z))out.push({id,name,r,z,players:ps.map(p=>p.key)})}
+ for(const id of itemIds){const name=model.names.get(id)||'Item '+id;let r=null;try{r=L.calculate(id,name,ps,wom,model,U,doc)}catch{}if(!r||!Number.isFinite(r.percentile))continue;const z=invNorm(r.percentile);if(Number.isFinite(z))out.push({id,name,r,z,players:ps.map(p=>p.key)})}
  metricCache.set(key,out);return out
 }
 function excludedFor(ps){
  const key=ps.map(p=>p.key).sort().join('|');if(excludedCache.has(key))return excludedCache.get(key);
  const out=[];
- for(const id of modelIds()){
+ for(const id of itemIds){
   const name=model.names.get(id)||'Item '+id;let reason=null,r=null;
   try{reason=L.exclusion(id,name,ps,wom,model,U,doc)}catch{}
   if(!reason){try{r=L.calculate(id,name,ps,wom,model,U,doc)}catch{};if(r)continue;reason={kind:'unknown',label:'Denominator or mechanic unavailable',detail:'The saved data does not contain enough information to reconstruct the eligible rolls reliably.'}}
@@ -333,10 +356,16 @@ function indices(metrics){
  const meaningful=denom?numerator/denom:null,score=luckScore(meaningful),financial=financialIndex(metrics);
  return{raw,rawSum,rawCount:metrics.length,meaningful,numerator,denom,score,financial,weightedCount:weighted.length,dependentCollapsed:metrics.length-weighted.length,portfolios,itemNumerator,portfolioNumerator,sourceSaturated:weighted.filter(x=>x.sourceScale&&x.sourceScale<.999).length}
 }
-function entityStats(ps){const metrics=metricsFor(ps),idx=indices(metrics),s=sample(metrics);return{metrics,idx,s}}
+// The 31 possible teams share one set of results per log, stats and
+// price snapshot. Changing the visible team only changes which rows we show.
+function entityStats(ps){
+ const metrics=metricsFor(ps);
+ if(!statsCache.has(metrics))statsCache.set(metrics,{metrics,idx:indices(metrics),s:sample(metrics)});
+ return statsCache.get(metrics);
+}
 function renderPicker(){
  const h=$('#clogLuckMembers');if(!h)return;
- U.renderMemberPicker(h,selected,keys=>{const next=new Set(keys);if(U.sameSelection(selected,next))return;selected=next;U.saveMemberSelection(selected);reset();render()},{title:'Members in luck analysis',subtitle:'Add or remove RNG sources. Raw percentiles and the overall-impact portfolio use exactly those players. Teammate compensation and synergy only apply when that teammate is included in the selected combination.',fallback:U.ALL_KEYS,availability:model.known})
+ U.renderMemberPicker(h,selected,keys=>{const next=new Set(keys);if(U.sameSelection(selected,next))return;selected=next;U.saveMemberSelection(selected);render()},{title:'Members in luck analysis',subtitle:'Add or remove RNG sources. Raw percentiles and the overall-impact portfolio use exactly those players. Teammate compensation and synergy only apply when that teammate is included in the selected combination.',fallback:U.ALL_KEYS,availability:model.known})
 }
 function syncHealth(){
  const t=+doc?.fetchedAt,w=+wom?.fetchedAt;if(!Number.isFinite(t)||!Number.isFinite(w))return{key:'unknown',text:'Temple/WOM synchronization time unavailable.'};
@@ -379,12 +408,12 @@ function itemRow(m){
  const expected=Number.isFinite(m.r.expected)?m.r.expected:null,actual=fmt(m.r.observed),pct=m.r.text,z=cappedZ(m.z);
  if(lens==='raw'){
   const sub=actual+' actual · '+(expected==null?'expected n/a':expected.toFixed(expected<10?2:1)+' expected')+' · '+pct+' percentile';
-  return '<article class="clog-luck-item"><img src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(z)+'">'+sig(z)+'</strong><small>pure statistical deviation</small></div></article>'
+  return '<article class="clog-luck-item"><img loading="lazy" decoding="async" src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(z)+'">'+sig(z)+'</strong><small>pure statistical deviation</small></div></article>'
  }
  if(lens==='value'){
   const fw=financialWeight(m),delta=expected==null?null:(m.r.observed-expected)*fw.gp,contribution=z*fw.w;
   const sub=actual+' actual · '+(expected==null?'expected n/a':expected.toFixed(expected<10?2:1)+' expected')+' · '+pct+' percentile · GE '+money(fw.gp)+' gp'+(delta==null?'':' · Δ '+(delta>=0?'+':'−')+money(Math.abs(delta))+' gp');
-  return '<article class="clog-luck-item"><img src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(contribution)+'">'+signed(contribution)+'</strong><small>'+sig(z)+' × '+fw.w.toFixed(2)+' value weight</small></div></article>'
+  return '<article class="clog-luck-item"><img loading="lazy" decoding="async" src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(contribution)+'">'+signed(contribution)+'</strong><small>'+sig(z)+' × '+fw.w.toFixed(2)+' value weight</small></div></article>'
  }
  const rank=m.meaningfulRank||meaningfulRank(m,z),imp=rank.imp,contribution=rank.score;
  const modifiers=[];
@@ -397,10 +426,10 @@ function itemRow(m){
  if(z<0&&rank.dryGate<1)modifiers.push(rank.dryGate<=0?'not meaningfully dry yet':'dryness evidence still maturing');
  const sub=actual+' actual · '+(expected==null?'expected n/a':expected.toFixed(expected<10?2:1)+' expected')+' · '+pct+' percentile · '+imp.label+(modifiers.length?' · '+modifiers.join(' · '):'');
  const evidenceLabel=Math.abs((rank.signal??z)-z)>.01?sig(rank.signal)+' contextual evidence (raw '+sig(z)+')':sig(z)+' evidence';
- return '<article class="clog-luck-item"><img src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(contribution)+'">'+signed(contribution)+'</strong><small>'+evidenceLabel+' · '+imp.w.toFixed(2)+' impact · '+rank.impactFactor.toFixed(2)+'× rank modifier</small></div></article>'
+ return '<article class="clog-luck-item"><img loading="lazy" decoding="async" src="https://static.runelite.net/cache/item/icon/'+m.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(m.id,m.name)+'</b><small>'+sub+rngInfo(m)+'</small></div><div class="clog-luck-item-score"><strong class="clog-luck-'+tone(contribution)+'">'+signed(contribution)+'</strong><small>'+evidenceLabel+' · '+imp.w.toFixed(2)+' impact · '+rank.impactFactor.toFixed(2)+'× rank modifier</small></div></article>'
 }
 function excludedSearchRow(x){
- return '<article class="clog-luck-item clog-luck-search-excluded"><img src="https://static.runelite.net/cache/item/icon/'+x.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(x.id,x.name)+'</b><small>'+esc(x.reason.detail)+'</small></div><div class="clog-luck-item-score"><strong>Excluded</strong><small>'+esc(x.reason.label)+' · '+fmt(x.count)+' logged</small></div></article>'
+ return '<article class="clog-luck-item clog-luck-search-excluded"><img loading="lazy" decoding="async" src="https://static.runelite.net/cache/item/icon/'+x.id+'.png" alt=""><div class="clog-luck-item-copy"><b>'+U.itemLink(x.id,x.name)+'</b><small>'+esc(x.reason.detail)+'</small></div><div class="clog-luck-item-score"><strong>Excluded</strong><small>'+esc(x.reason.label)+' · '+fmt(x.count)+' logged</small></div></article>'
 }
 function renderSearch(){
  const host=$('#clogLuckSearchResults'),count=$('#clogLuckSearchCount'),input=$('#clogLuckSearch');if(!host)return;
@@ -519,27 +548,38 @@ function renderPlayers(){
 }
 function renderImpossible(){
  const h=$('#clogLuckImpossible');if(!h)return;const ps=selectedPlayers(),rows=ps.length?excludedFor(ps):[];
+ if(displayedExclusions===rows)return;
+ displayedExclusions=rows;
  const order={cap:0,nex:1,barrows:2,mechanic:3,rate:4,unknown:5,selection:6};rows.sort((a,b)=>(order[a.reason.kind]??9)-(order[b.reason.kind]??9)||b.count-a.count||a.name.localeCompare(b.name));
  const capped=rows.filter(x=>x.reason.kind==='cap').length,nex=rows.filter(x=>x.reason.kind==='nex').length;
- h.innerHTML=rows.length?'<div class="clog-luck-impossible-summary"><b>'+fmt(rows.length)+' excluded items</b><span>'+fmt(capped)+' capped counters · '+fmt(nex)+' Nex entries · remaining rows lack a defensible denominator/mechanic</span></div>'+rows.map(x=>'<article class="clog-luck-impossible-row"><img src="https://static.runelite.net/cache/item/icon/'+x.id+'.png" alt=""><div><b>'+U.itemLink(x.id,x.name)+'</b><small>'+esc(x.reason.detail)+'</small></div><div><strong>'+esc(x.reason.label)+'</strong><small>'+fmt(x.count)+' logged in current selection</small></div></article>').join(''):'<div class="clog-luck-empty">No excluded items for this selection.</div>'
+ h.innerHTML=rows.length?'<div class="clog-luck-impossible-summary"><b>'+fmt(rows.length)+' excluded items</b><span>'+fmt(capped)+' capped counters · '+fmt(nex)+' Nex entries · remaining rows lack a defensible denominator/mechanic</span></div>'+rows.map(x=>'<article class="clog-luck-impossible-row"><img loading="lazy" decoding="async" src="https://static.runelite.net/cache/item/icon/'+x.id+'.png" alt=""><div><b>'+U.itemLink(x.id,x.name)+'</b><small>'+esc(x.reason.detail)+'</small></div><div><strong>'+esc(x.reason.label)+'</strong><small>'+fmt(x.count)+' logged in current selection</small></div></article>').join(''):'<div class="clog-luck-empty">No excluded items for this selection.</div>'
 }
 function renderView(){
+ if(view==='impossible')renderImpossible();
  const scored=$('#clogLuckScored'),impossible=$('#clogLuckImpossiblePanel');
  if(scored)scored.classList.toggle('hidden',view!=='scored');if(impossible)impossible.classList.toggle('hidden',view!=='impossible');
  $$('[data-luck-view]').forEach(b=>b.classList.toggle('active',b.dataset.luckView===view))
 }
-function render(){if(!model||!wom)return;renderPicker();overview();renderLists();renderSearch();renderIndividuals();renderPlayers();renderImpossible();renderView()}
+function render(){if(!model||!wom)return;renderPicker();overview();renderLists();renderSearch();renderIndividuals();renderPlayers();renderView()}
 function bind(){
  document.querySelectorAll('[data-luck-view]').forEach(b=>b.onclick=()=>{view=b.dataset.luckView;renderView()});
  document.querySelectorAll('[data-luck-lens]').forEach(b=>b.onclick=()=>{lens=b.dataset.luckLens||'meaningful';document.querySelectorAll('[data-luck-lens]').forEach(x=>x.classList.toggle('active',x===b));renderLists();renderSearch()});
  const searchInput=$('#clogLuckSearch'),clear=$('#clogLuckSearchClear');
  if(searchInput&&!searchInput.dataset.bound){searchInput.dataset.bound='1';searchInput.addEventListener('input',()=>{search=searchInput.value;renderSearch()})}
  if(clear&&!clear.dataset.bound){clear.dataset.bound='1';clear.onclick=()=>{search='';if(searchInput)searchInput.value='';renderSearch();searchInput?.focus()}}
- const tab=$('[data-gim-tab="luck"]');if(tab&&!tab.dataset.luckBound){tab.dataset.luckBound='1';tab.addEventListener('click',()=>{render();if(!prices)loadPrices().then(()=>render())})}
+ const tab=$('[data-gim-tab="luck"]');if(tab&&!tab.dataset.luckBound){tab.dataset.luckBound='1';tab.addEventListener('click',()=>{render();if(!prices)loadPrices()})}
 }
-function reset(){metricCache=new Map();excludedCache=new Map();portfolioCache=new Map()}
-window.addEventListener('ug:members-changed',e=>{const keys=U.cleanSelection(e.detail?.keys,U.ALL_KEYS);if(U.sameSelection(selected,keys))return;selected=keys;reset();render()});
-U.onDataUpdate(async e=>{if(e.detail?.key===U.TKEY){doc=await U.loadClog();model=M.build(doc,U.PLAYERS);reset();render()}else if(e.detail?.key===U.WKEY){wom=await U.loadWom();reset();render()}});
-async function init(){[doc,wom]=await Promise.all([U.loadClog(),U.loadWom()]);model=M.build(doc,U.PLAYERS);bind();render();loadPrices().then(()=>render())}
+function reset(){metricCache.clear();excludedCache.clear();portfolioCache.clear();statsCache.clear();displayedExclusions=null}
+window.addEventListener('ug:members-changed',e=>{const keys=U.cleanSelection(e.detail?.keys,U.ALL_KEYS);if(U.sameSelection(selected,keys))return;selected=keys;render()});
+U.onDataUpdate(async e=>{if(e.detail?.key===U.TKEY){setLog(await U.loadClog());render()}else if(e.detail?.key===U.WKEY){wom=await U.loadWom();reset();render()}});
+async function init(){
+ // Start all sources together. A delayed quote never blocks the raw results.
+ loadPrices();
+ const [log,stats]=await Promise.all([U.loadClog(),U.loadCurrentWom({chambers:true})]);
+ wom=stats;
+ setLog(log);
+ bind();
+ render();
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

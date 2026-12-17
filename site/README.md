@@ -34,6 +34,13 @@ days. Pages that use individual prices load the saved `docs/data/ge-prices.json`
 snapshot from GitHub. Visitors never contact the Wiki API. The Overview reads
 both timestamps from the lightweight site summary.
 
+`scripts/build_site_summary.js` builds the same summary for GitHub Actions
+and manual syncs through the Vercel proxy. Deploy changes to this builder
+with the proxy too. The summary keeps current profiles, skill gains and
+period anchors, plus changes to both Chambers completion counters for RNG.
+Charts and records still read the complete snapshot history. Run
+`node scripts/test_lightweight_data.js` to compare against the original data.
+
 Time Records reads saved WOM snapshots through the shared store. Its pure model
 finds the largest observed gain within rolling 1/7/30/90/180/365-day windows;
 unknown metrics and counter corrections do not create gains. The page shows
