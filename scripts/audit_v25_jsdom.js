@@ -35,7 +35,7 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
   const receipt=source=>{const revision=(++backend.serial).toString(16).padStart(40,'0');backend.revisions.set(revision,structuredClone(backend[source]));return {source,revision,saved:true,diagnostics:backend[source].refreshDiagnostics||{}}};
   const errors = [];
   const virtualConsole = new VirtualConsole();
-  virtualConsole.on('jsdomError', (error) => errors.push(error.message));
+  virtualConsole.on('jsdomError', (error) => errors.push(error.stack || error.message));
   virtualConsole.on('error', (error) => errors.push(String(error)));
   const dom = await JSDOM.fromURL(BASE + path, {
     // jsdom has no IndexedDB; allow the legacy fallback to hold full history.
@@ -65,7 +65,7 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
       if (templeDocument) window.localStorage.setItem('ug-v20-temple-cache', JSON.stringify(templeDocument));
       window.fetch = async (input, options) => {
         const url = new URL(String(input), window.document.baseURI).href;
-        if(fetchLog)fetchLog.push({url,method:options?.method||'GET',body:options?.body});
+        if(fetchLog)fetchLog.push({url,method:options?.method||'GET',body:options?.body,stack:new Error('fetch '+url).stack});
         if(goalResponse&&new URL(url).pathname==='/api/player-goals')return goalResponse(options,jsonResponse);
         if(deferredReadyState&&new URL(url).pathname.endsWith('/assets/portrait-source.txt'))return new Response(fs.readFileSync('docs/assets/portrait-source.txt','utf8'));
         if(url.includes('/api/shared-data')){
@@ -87,6 +87,12 @@ async function openPage(path, { selection, templeResponse, templeDocument, womRe
             backend.wom=mergeWom(backend.wom,{fetchedAt:Date.now(),profiles:{[player]:profile},snapshots:{[player]:[profile.latestSnapshot]},achievements:{[player]:womResponse.achievements?.[player]||[]},gains:Object.fromEntries(['week','month','year'].map(period=>[period,{[player]:womResponse.gains?.[period]?.[player]}])),refreshDiagnostics:{successfulPlayers:[player],newerSnapshots:Date.parse(profile.latestSnapshot.createdAt)>Date.parse(previous?.createdAt)?1:0}});
           }
           return jsonResponse(receipt(source));
+        }
+        if((savedTemple||deployedDocs||templeDocument||womDocument)&&new URL(url).pathname.endsWith('/data/site-summary.json')){
+          const {buildSummary}=require('./build_site_summary');
+          const summaryWom=deployedDocs?.wom||womDocument||backend.wom;
+          const summaryTemple=deployedDocs?.temple||savedTemple||templeDocument||backend.temple;
+          return jsonResponse(buildSummary(summaryWom,summaryTemple,{fetchedAt:Date.now(),data:priceData}));
         }
         if(new URL(url).pathname.endsWith('/data/ge-prices.json'))return priceResponse?priceResponse():jsonResponse({fetchedAt:Date.now(),data:priceData});
         if(url.startsWith('https://raw.githubusercontent.com/MarnixS/fun/')){

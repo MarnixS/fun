@@ -18,4 +18,10 @@ for(const file of pages){
  if(file==='cumulative-xp.html'){assert(levels.classList.contains('active'));assert(!d.querySelector('.experimental-breadcrumb'));assert(d.querySelector('#nav-levels a[href="cumulative-xp.html"]').classList.contains('active'))}if(['history.html','nemesis.html','nemesis-beta.html'].includes(file)){assert(d.querySelector('[aria-controls="nav-other"]').classList.contains('active'));assert(d.querySelector('.experimental-breadcrumb a[href="experimental.html"]'));assert(!d.querySelector('#historyLocalNav'))}if(file==='experimental.html'){assert(d.querySelector('.experimental-card a[href="nemesis.html"]'));assert(d.querySelector('.experimental-card a[href="history.html"]'));assert(!d.querySelector('.experimental-card a[href="cumulative-xp.html"]'))}if(['cumulative-xp.html','hiscores.html','progress.html','time-machine.html'].includes(file))assert(!d.querySelector('#historyLocalNav'),file);if(['chronicle.html','history.html','goals.html','kc-comparison.html'].includes(file))assert(!d.querySelector('#historyLocalNav'),file);
  dom.window.close();
 }
+const mobileCss=fs.readFileSync('docs/assets/mobile-ui.css','utf8'),mastCss=fs.readFileSync('docs/assets/mast-overview.css','utf8');
+assert(mobileCss.includes('body[data-page="home"] .player-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important'),'phone Overview keeps two member cards per row');
+assert(mobileCss.includes('@media(min-width:480px) and (max-width:700px)'),'wide phones use tablet-like navigation');
+assert(mastCss.includes('min-height:82px'),'mobile mast cards are compact');
+assert(mastCss.includes('@media(min-width:430px) and (max-width:700px){.mast-status.mast-status-six{grid-template-columns:repeat(3,minmax(0,1fr))!important}}'),'wide phones show three mast cards per row');
+assert(!mastCss.includes('min-height:146px'),'old oversized mobile mast cards removed');
 console.log('Navigation on '+pages.length+' pages passed: always-available mobile categories and single open group, touch focus timing, Escape/outside dismissal, resize, desktop hover and view selectors.');

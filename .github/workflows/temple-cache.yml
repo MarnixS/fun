@@ -19,16 +19,18 @@ jobs:
           fetch-depth: 0
       - name: Refresh WOM stats and Collection Log via Temple for all five members
         run: python scripts/refresh_shared_data.py
+      - name: Rebuild lightweight site summary
+        run: node scripts/build_site_summary.js
       - name: Commit saved WOM and Collection Log data when changed
         shell: bash
         run: |
-          if [ -z "$(git status --porcelain -- docs/data/temple-clog.json docs/data/wom-cache.json)" ]; then
+          if [ -z "$(git status --porcelain -- docs/data/temple-clog.json docs/data/wom-cache.json docs/data/site-summary.json)" ]; then
             echo 'No saved data change to commit.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/data/temple-clog.json docs/data/wom-cache.json
+          git add docs/data/temple-clog.json docs/data/wom-cache.json docs/data/site-summary.json
           git commit -m 'Refresh United Gimps saved WOM + Collection Log data'
           git fetch origin main
           git rebase origin/main

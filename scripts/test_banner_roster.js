@@ -22,6 +22,12 @@ const fresh=open(JSON.parse(p.w.localStorage.getItem(key)));check(fresh,['lompst
 p.w.dispatchEvent(new p.w.CustomEvent('ug:display-members',{detail:{keys:['lijpste']}}));check(p,['lijpste']);assert.deepEqual(JSON.parse(p.w.localStorage.getItem(key)),['lompste'],'a linked metric does not rewrite the saved filter');
 p.w.dispatchEvent(new p.w.StorageEvent('storage',{key,newValue:JSON.stringify(['poep aura','lijpste'])}));check(p,['poep aura','lijpste']);
 p.w.dispatchEvent(new p.w.StorageEvent('storage',{key:null}));check(p,order);p.dom.window.close();
+const clickable=open(['dikste','lompste']);clickable.d.dispatchEvent(new clickable.w.Event('DOMContentLoaded'));
+const toggles=[...clickable.d.querySelectorAll('[data-banner-member-toggle]')];assert.equal(toggles.length,5,'five header member toggles');
+assert.deepEqual(toggles.map(b=>b.dataset.bannerMemberToggle),order);assert.equal(clickable.d.querySelector('[data-banner-member-toggle="dikste"]').getAttribute('aria-pressed'),'true');
+let changes=0;clickable.w.addEventListener('ug:members-changed',()=>changes++);
+clickable.d.querySelector('[data-banner-member-toggle="dikste"]').click();check(clickable,['lompste']);assert.deepEqual(JSON.parse(clickable.w.localStorage.getItem(key)),['lompste']);assert.equal(changes,1);
+clickable.d.querySelector('[data-banner-member-toggle="lompste"]').click();check(clickable,['lompste']);assert.equal(changes,1,'last included member cannot be removed');assert.match(clickable.d.querySelector('.banner-member-filter-status').textContent,/at least one/i);clickable.dom.window.close();
 for(const file of fs.readdirSync('docs').filter(f=>f.endsWith('.html'))){
  const text=fs.readFileSync('docs/'+file,'utf8'),dom=new JSDOM(text),d=dom.window.document;
  assert.deepEqual([...d.querySelectorAll('[data-banner-player]')].map(el=>el.dataset.bannerPlayer),order,file);
@@ -30,4 +36,4 @@ for(const file of fs.readdirSync('docs').filter(f=>f.endsWith('.html'))){
 }
 const layout=JSON.parse(fs.readFileSync('site/banner-layout.json')),hash=crypto.createHash('sha256').update(fs.readFileSync(layout.asset)).digest('hex');assert.equal(hash,layout.asset_sha256,'the approved bitmap remains byte-for-byte unchanged');
 assert.deepEqual(layout.order,order);assert.equal(layout.objects.length,10);assert(layout.objects.every(x=>x.polygon.length>3));
-console.log('Banner order, character/pet pairs, default/saved/live/cross-tab selection, transient linked filters, storage fallback, early paint and unchanged artwork passed.');
+console.log('Banner order, clickable five-member filter, last-member guard, saved/live/cross-tab selection, storage fallback, early paint and unchanged artwork passed.');

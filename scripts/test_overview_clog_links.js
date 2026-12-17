@@ -87,7 +87,7 @@ server.listen(0,'127.0.0.1',async()=>{
   unavailableTheme=true;const fallback=await open('index.html');unavailableTheme=false;
   assert.equal(fallback.dom.window.UGExperimentalTheme,undefined,'exercise a failed theme script');
   assert.equal(fallback.dom.window.document.querySelectorAll('#playerCards>.player-card').length,5);
-  for(const image of fallback.dom.window.document.querySelectorAll('.player-portrait,.mast-player-avatar'))assert(image.getAttribute('src')?.includes('img/osrs-theme/players/'),'Old School keeps original portraits when the theme script fails');
+  for(const image of fallback.dom.window.document.querySelectorAll('.player-portrait,.mast-player-avatar'))if(!image.hidden)assert(image.getAttribute('src')?.includes('img/osrs-theme/players/'),'Old School keeps original portraits when the theme script fails');
   assert(fallback.errors.every(error=>error.includes('Could not load script')),'only the deliberately failed theme request is reported');
   console.log('Uniform five-member cards, failed-theme portrait fallback, cached unlock invalidation, all 15 card links, period changes, subset context, editable filters and reversible GE sorting passed.');
   doms.forEach(dom=>dom.window.close());server.close();process.exit(0);

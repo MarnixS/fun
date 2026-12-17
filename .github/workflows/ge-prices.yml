@@ -5,6 +5,8 @@ on:
     - cron: '23 * * * *'
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - .github/workflows/ge-prices.yml
       - scripts/refresh_ge_prices.py
@@ -29,17 +31,20 @@ jobs:
       # delayed GitHub schedules without fetching more than once per 12 hours.
       - name: Refresh only when the saved prices are at least 12 hours old
         run: python scripts/refresh_ge_prices.py
+      - name: Rebuild lightweight site summary
+        if: always()
+        run: node scripts/build_site_summary.js
       - name: Commit the shared price snapshot when changed
         if: always()
         run: |
           set -euo pipefail
-          if git diff --quiet -- docs/data/ge-prices.json; then
+          if git diff --quiet -- docs/data/ge-prices.json docs/data/site-summary.json; then
             echo 'The existing price snapshot is still current.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/data/ge-prices.json
+          git add docs/data/ge-prices.json docs/data/site-summary.json
           git commit -m 'Save shared Wiki price refresh state'
           git pull --rebase origin main
           git push origin HEAD:main

@@ -3,6 +3,7 @@ import json, time, urllib.parse, urllib.request
 from datetime import datetime
 from urllib.error import HTTPError
 from pathlib import Path
+from collection_log_static import augment_catalog_categories
 
 ROOT = Path('docs/data')
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -237,6 +238,9 @@ for key, name in PLAYERS.items():
     except Exception as e:
         print('Recent item unlocks failed; preserving previous rows:', name, repr(e))
 
+catalog, categories, static_diag = augment_catalog_categories(players, catalog, categories)
+print('Collection Log static map:', static_diag)
+
 derived_recent = derived_recent_rows(players, old)
 for row in derived_recent:
     merged_recent[recent_key(row)] = row
@@ -260,6 +264,7 @@ doc = {
         'failedPlayers': failed_players,
         'recentPlayers': recent_success,
         'derivedRecentItems': len(derived_recent),
+        **static_diag,
         'refreshedAt': now,
     },
 }

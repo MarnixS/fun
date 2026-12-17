@@ -3,6 +3,7 @@ import json, time, urllib.parse, urllib.request
 from datetime import datetime
 from urllib.error import HTTPError
 from pathlib import Path
+from collection_log_static import augment_catalog_categories
 
 ROOT = Path('docs/data')
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -380,6 +381,9 @@ for key, name in PLAYERS.items():
     except Exception as e:
         print('Collection Log recent unlocks failed:', name, repr(e))
 
+catalog, categories, static_diag = augment_catalog_categories(temple, catalog, categories)
+print('Collection Log static map:', static_diag)
+
 derived_recent = derived_recent_rows(temple, oldt)
 for row in derived_recent:
     recent_map[recent_key(row)] = row
@@ -398,7 +402,7 @@ temple_doc = {
     'recent': recent[:300],
     'membersWithClog': sum(1 for k in PLAYERS if valid_temple(temple.get(k))),
     'groupSize': 5,
-    'refreshDiagnostics': {'derivedRecentItems': len(derived_recent), 'bossKcPlayers': boss_kc_players},
+    'refreshDiagnostics': {'derivedRecentItems': len(derived_recent), 'bossKcPlayers': boss_kc_players, **static_diag},
 }
 
 (ROOT / 'wom-cache.json').write_text(json.dumps(wom_doc, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')

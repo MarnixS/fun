@@ -31,5 +31,5 @@ $('#chemRemovals').onclick=e=>{const b=e.target.closest('[data-toggle]');if(!b)r
 $('#chemLostMore').onclick=()=>{lostLimit+=18;render()};$('#chemOpenLog').onclick=()=>{U.saveMemberSelection(new Set(chosenKeys));location.assign(window.UGRoutes?.href('collection-log.html')||'collection-log.html')};
 window.addEventListener('ug:members-changed',e=>{const next=U.cleanSelection(e.detail?.keys,U.ALL_KEYS);if(U.sameSelection(next,selected))return;selected=next;chosenKeys=null;pick();rebuild()});
 U.onDataUpdate(async e=>{if(![U.WKEY,U.TKEY].includes(e.detail?.key))return;[wom,doc]=await Promise.all([U.loadWom(),U.loadClog()]);rebuild()});
-Promise.all([U.loadWom(),U.loadClog()]).then(([w,d])=>{wom=w;doc=d;pick();rebuild()}).catch(e=>{$('#chemStatus').textContent='Saved group data could not be loaded. Reload to retry.';console.warn('Group Chemistry unavailable',e)});
+Promise.all([U.loadWomLite(),U.loadClogLite()]).then(([w,d])=>{wom=w;doc=d;pick();rebuild()}).catch(e=>{$('#chemStatus').textContent='Saved group data could not be loaded. Reload to retry.';console.warn('Group Chemistry unavailable',e)});
 })();
