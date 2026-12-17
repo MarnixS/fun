@@ -15,5 +15,5 @@ const {openPage,waitFor}=require('./audit_v25_jsdom');
  assert(!urls.some(p=>p.endsWith('/data/ge-prices.json')),'mast value must use the lightweight precomputed summary; requests: '+heavy.join(', ')+'\n'+heavyTrace);
  assert.equal(errors.length,0,errors.join('; '));
  console.log('Lightweight Overview startup passed: no full WOM, Temple or GE JSON downloads.');
- dom.window.close();
+ process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});
