@@ -45,7 +45,11 @@ assert.equal(M.build(correction,['a']).compare('xp','overall','max').rows[0].gai
 correction.snapshots.a.push(snap(.1,100));
 assert.equal(M.build(correction,['a']).compare('xp','overall',7).rows[0].gain,null,'a reset with no subsequent observation remains unknown');
 for(const value of [null,undefined,NaN,-1,Infinity,'100'])assert.equal(M.value({skills:{attack:{experience:value}}},'xp','attack'),null);
-assert.equal(M.value({bosses:{zulrah:{kills:0,rank:-1}}},'boss','zulrah'),null);
+assert.equal(M.value({bosses:{zulrah:{kills:0,rank:-1}}},'boss','zulrah'),0);
+assert.equal(M.value({bosses:{zulrah:{kills:-1,rank:-1}}},'boss','zulrah'),0);
+assert.equal(M.value({bosses:{}},'boss','zulrah'),null);
+const firstKC=M.build({snapshots:{a:[snap(-1,1,{bosses:{zulrah:{kills:0,rank:-1}}}),snap(0,1,{bosses:{zulrah:{kills:3,rank:-1}}})]}},['a']);
+assert.equal(firstKC.compare('boss','zulrah',1).rows[0].gain,3);
 assert.equal(M.value({bosses:{zulrah:{kills:0,rank:100}}},'boss','zulrah'),0);
 assert.equal(M.value({computed:{ehp:{value:1.25}}},'computed','ehp'),1.25);
 assert.equal(M.value({skills:{attack:{level:0}}},'level','attack'),null);

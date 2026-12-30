@@ -11,12 +11,13 @@ function snapshots(doc,key){
  }
  return [...rows.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt));
 }
+// An explicit unranked entry is a zero baseline unless WOM supplied positive KC.
+function bossKC(kills,rank){return kills===-1&&rank===-1?0:valid(kills)?kills:null}
 function value(snapshot,metric){
  const [kind,key]=metric.split(':'),data=snapshot?.data;
  if(kind==='boss'){
   const node=data?.bosses?.[key];
-  // WOM uses zero for some unranked bosses: that is not a known zero-KC baseline.
-  return valid(node?.kills)&&!(node.kills===0&&node.rank===-1)?node.kills:null;
+  return bossKC(node?.kills,node?.rank);
  }
  const node=data?.[kind==='computed'?'computed':'skills']?.[key],number=kind==='xp'?node?.experience:kind==='level'?node?.level:kind==='computed'?node?.value:null;
  return valid(number)&&(kind!=='level'||number>=1)?number:null;
@@ -31,8 +32,8 @@ function observations(doc,player,metric,rows=snapshots(doc,player)){
   const start=Date.parse(run?.startsAt),end=Date.parse(run?.endsAt);
   if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)continue;
   for(const [time,endpoint]of [[start,'start'],[end,'end']]){
-   const n=counter?.[endpoint];
-   if(valid(n)&&!(kind==='level'&&n<1)&&!(kind==='boss'&&n===0&&node.rank?.[endpoint]===-1))observed.set(time,{value:n,maximum:n});
+   const n=kind==='boss'?bossKC(counter?.[endpoint],node?.rank?.[endpoint]):counter?.[endpoint];
+   if(valid(n)&&!(kind==='level'&&n<1))observed.set(time,{value:n,maximum:n});
   }
  }
  // Full snapshots are authoritative, including an explicitly unknown counter.

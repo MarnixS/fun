@@ -16,7 +16,7 @@ function relevance(key){return tiers.get(key)??2}
 function relevantOrder(a,b){return Number(b.participants>1)-Number(a.participants>1)||relevance(b.key)-relevance(a.key)||b.total-a.total||b.participants-a.participants||a.key.localeCompare(b.key)}
 function shares(boss){let angle=0;const positive=boss.rows.filter(p=>p.kc>0);return positive.map((p,i)=>{const start=angle;angle=i===positive.length-1?360:angle+360*p.kc/boss.total;return{...p,start,end:angle}})}
 function data(wom,key){return wom?.profiles?.[key]?.latestSnapshot?.data||wom?.profiles?.[key]?.latest_snapshot?.data}
-function count(wom,player,boss){const counter=data(wom,player)?.bosses?.[boss],raw=counter?.kills;if((raw===0&&counter.rank===-1)||raw==null||raw===''||!Number.isFinite(+raw)||+raw<0)return null;return Math.floor(+raw)}
+function count(wom,player,boss){const counter=data(wom,player)?.bosses?.[boss],raw=counter?.kills;if(raw===-1&&counter.rank===-1)return 0;if(raw==null||raw===''||!Number.isFinite(+raw)||+raw<0)return null;return Math.floor(+raw)}
 function compare(wom,players,key){
  const rows=players.map(p=>({...p,kc:count(wom,p.key,key)})).sort((a,b)=>a.kc==null?b.kc==null?a.name.localeCompare(b.name):1:b.kc==null?-1:b.kc-a.kc||a.name.localeCompare(b.name));
  const known=rows.filter(p=>p.kc!=null),total=known.reduce((n,p)=>n+p.kc,0),max=known[0]?.kc??0,leaders=max>0?known.filter(p=>p.kc===max):[];

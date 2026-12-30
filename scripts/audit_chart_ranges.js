@@ -4,7 +4,7 @@ async function run(){
  const {dom,errors}=await openPage('progress.html');const w=dom.window,d=w.document,C=w.UGV21Charts;
  d.querySelector('[data-progress-metric="overall"]').click();
  await waitFor(()=>d.querySelector('#gainCards tbody tr'),'player gains');
- assert.equal(C.metricValue({bosses:{test:{kills:0,rank:-1}}},'boss','test'),null);
+ assert.equal(C.metricValue({bosses:{test:{kills:0,rank:-1}}},'boss','test'),0);
  assert.equal(C.metricValue({bosses:{test:{kills:0,rank:5}}},'boss','test'),0);
  const fixture={profiles:{p:{latestSnapshot:{createdAt:'2026-09-14T12:00:00Z',data:{}}}},snapshots:{p:[{createdAt:'2025-01-01T12:00:00Z',data:{}},{createdAt:'2026-09-13T12:00:00Z',data:{}}]}};
  assert.equal(C.windowSnaps(fixture,'p',7).length,2,'older boundary snapshot is excluded');

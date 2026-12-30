@@ -11,7 +11,7 @@ assert.equal(M.best([snapshot(0,500),snapshot(.2,100),snapshot(.5,250)],'xp:over
 assert.equal(M.best([snapshot(0,0),snapshot(.2,-1),snapshot(.5,50)],'xp:overall',1).record.gain,50,'unknown intermediates do not invent a baseline');
 assert.equal(M.best([snapshot(0,-1),snapshot(.5,50)],'xp:overall',1).record,null);
 assert.equal(M.best([snapshot(0,0),snapshot(.5,0)],'xp:overall',1).record.gain,0,'two known equal counters are a real zero gain');
-assert.equal(M.value(snapshot(0,0,{kills:0,rank:-1}),'boss:vorkath'),null,'unranked zero KC is unknown');
+assert.equal(M.value(snapshot(0,0,{kills:0,rank:-1}),'boss:vorkath'),0,'unranked zero KC is included');
 assert.equal(M.value(snapshot(0,0,{kills:3,rank:-1}),'boss:vorkath'),3,'a positive saved low KC remains usable');
 assert.equal(M.best([snapshot(0,0,{level:100}),snapshot(1,999,{level:105})],'level:overall',1).record.gain,5);
 assert.throws(()=>M.best(rows,'xp:overall',0),RangeError);
