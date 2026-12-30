@@ -30,6 +30,16 @@ async function call({ origin = 'https://marnixs.github.io', method = 'GET', url 
 }
 
 async function run() {
+  const {completeLog,logItems}=handler._test;
+  const repeat={data:{player:'Lijpste',last_checked:20,total_collections_available:1,total_collections_finished:1,
+    items:{boss:[{id:4151,count:23,date:1700000000}],slayer:[{id:4151,count:20,date:1700000200}]}}};
+  assert(completeLog(repeat,'lijpste'));
+  assert.equal(logItems(repeat).get(4151).count,23);
+  assert(!completeLog(repeat,'dikste'));
+  assert(!completeLog(repeat,'lijpste',{data:{last_checked:21}}));
+  assert(!completeLog({data:{...repeat.data,items:{}}},'lijpste'));
+  assert(!completeLog({data:{...repeat.data,total_collections_available:2}},'lijpste'));
+  assert(!completeLog({data:{...repeat.data,total_collections_finished:0}},'lijpste'));
   const originalFetch = global.fetch;
   try {
     handler._test.resetCache();

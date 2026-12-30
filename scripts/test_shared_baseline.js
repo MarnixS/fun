@@ -69,8 +69,12 @@ async function backendTests(){
  repo.fail();const failed=await call(handler,{method:'POST',body:{source:'wom',player:'dikste'}});
  assert.equal(failed.status,502);assert(!failed.value.saved,'a failed write is never reported as saved');assert.deepEqual(repo.files.get('wom').doc,before);
  const concurrent=repository(),one=createStore({token:'test',request:concurrent.request}),other=createStore({token:'test',request:concurrent.request});
- await Promise.all([one.save('wom',laterWom('dikste',101)),other.save('wom',laterWom('lijpste',202))]);
+ const firstPlayer=laterWom('dikste',101),secondPlayer=laterWom('lijpste',202);
+ firstPlayer.historyThrough={dikste:testDate};
+ secondPlayer.historyThrough={lijpste:testDate};
+ await Promise.all([one.save('wom',firstPlayer),other.save('wom',secondPlayer)]);
  const combined=concurrent.files.get('wom').doc;
+ assert.deepEqual(combined.historyThrough,{dikste:testDate,lijpste:testDate});
  assert.equal(combined.profiles.dikste.latestSnapshot.data.skills.overall.experience,wom.profiles.dikste.latestSnapshot.data.skills.overall.experience+101);
  assert.equal(combined.profiles.lijpste.latestSnapshot.data.skills.overall.experience,wom.profiles.lijpste.latestSnapshot.data.skills.overall.experience+202);
  assert(concurrent.calls.filter(c=>c.method==='PUT').length>=3,'SHA conflicts are retried against the current file');
@@ -97,6 +101,15 @@ async function upstreamTests(){
  assert(requested.every(url=>url.includes('/Dikste')),'requests target only the fixed group member');
  assert.deepEqual(mergeWom(laterWom('dikste'),{profiles:{lompste:wom.profiles.lompste},fetchedAt:Date.now()+1}).profiles.dikste,profile);
  const partial=clone(temple);delete partial.players.lompste;partial.fetchedAt=Date.now();assert.deepEqual(mergeTemple(temple,partial).players.lompste,temple.players.lompste);
+ const failHistory=async url=>url.includes('/snapshots?')?[]:request(url,{});
+ const interrupted=await refreshWomPlayer(wom,'dikste',{request:failHistory,pause:async()=>{}});
+ assert.deepEqual(interrupted.refreshDiagnostics.historyFailures,['dikste']);
+ assert.equal(interrupted.historyThrough.dikste,wom.profiles.dikste.latestSnapshot.createdAt);
+ assert.equal(interrupted.profiles.dikste.latestSnapshot.createdAt,testDate);
+ const recovered=await refreshWomPlayer(interrupted,'dikste',{request,pause:async()=>{}});
+ assert.equal(recovered.historyThrough.dikste,testDate);
+ assert(recovered.snapshots.dikste.some(row=>row.createdAt===historyDate),'retry backfills missed history without a newer profile');
+ assert.deepEqual(recovered.refreshDiagnostics.historyFailures,[]);
  console.log('WOM upstream: POST fallback, full history and partial detail retention passed');
 }
 function client(idb){

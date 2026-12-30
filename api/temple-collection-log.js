@@ -132,6 +132,23 @@ function recentTime(row) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+// Only used for all-category requests including missing items. Partial
+// responses must never be treated as evidence that items disappeared.
+function completeLog(log,player,prior) {
+  if(!validLog(log))return false;
+  const data=log.data??log, old=prior?.data??prior;
+  const normalize=s=>String(s).trim().toLowerCase().replace(/_/g,' ');
+  if(data.player&&normalize(data.player)!==normalize(player))return false;
+  if(Number(old?.last_checked)>0&&!(Number(data.last_checked)>=Number(old.last_checked)))return false;
+  const items=logItems(log);
+  if(!items.size||[...items.values()].some(item=>!Number.isSafeInteger(item.count)))return false;
+  const expected=data.total_collections_available??old?.total_collections_available;
+  if(expected!=null&&items.size!==Number(expected))return false;
+  const obtained=[...items.values()].filter(item=>item.count>0).length;
+  return [data.total_collections_finished,data.total_collections_in_response]
+    .every(total=>total==null||Number(total)===obtained);
+}
+
 function logItems(log) {
   if (!validLog(log)) return new Map();
   const data = log.data ?? log;
@@ -148,7 +165,10 @@ function logItems(log) {
       const time = recentTime(node);
       const name = String(node.name ?? node.item_name ?? '').trim();
       const previous = found.get(id);
-      if (!previous || count > previous.count || time > previous.time) found.set(id, { id, count, time, name });
+      // The same item can appear in several categories. Its newest date
+      // and highest quantity need not come from the same category.
+      found.set(id, { id, count: Math.max(previous?.count||0,count),
+        time: Math.max(previous?.time||0,time), name: name||previous?.name||'' });
       return;
     }
     Object.values(node).forEach(walk);
@@ -335,7 +355,7 @@ async function buildDocument(previous) {
         attempts: 1,
         timeout: 15_000,
       });
-      if (!validLog(payload)) throw new Error('invalid Collection Log response');
+      if (!completeLog(payload,player,previous.players?.[key])) throw new Error('Incomplete or stale Collection Log response');
     } catch {
       return { key, ok: false, bossKc: null };
     }
@@ -511,6 +531,7 @@ module.exports._test = {
   PLAYERS,
   mapWithConcurrency,
   validLog,
+  completeLog,
   extractBossKc,
   logItems,
   augmentCatalogCategories,
