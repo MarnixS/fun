@@ -8,6 +8,10 @@ r=M.compare(wom,players.slice(1),'boss');assert.equal(r.total,80);assert.equal(r
 wom.profiles.b=profile(120);r=M.compare(wom,players,'boss');assert.equal(r.gap,0);assert.deepEqual(r.rows.filter(p=>p.rank===1).map(p=>p.key),['a','b']);
 wom.profiles.a=profile(0);wom.profiles.b=profile(0);r=M.compare(wom,players,'boss');assert.equal(r.total,0);assert.equal(r.leaders.length,0);assert(r.rows.every(p=>p.rank===null));
 for(const missing of [null,undefined,'',NaN]){wom.profiles.c=profile(missing);assert.equal(M.compare(wom,players,'boss').known,2)}
+wom.profiles.c=profile(0);wom.profiles.c.latestSnapshot.data.bosses.boss.rank=-1;
+assert.equal(M.compare(wom,players,'boss').known,2,'unranked zero is unknown');
+wom.profiles.c.latestSnapshot.data.bosses.boss.rank=30;
+assert.equal(M.compare(wom,players,'boss').known,3,'confirmed zero is retained');
 assert.equal(M.build({},players).length,0);assert.equal(M.build(wom,[players[2]],players).length,1);
 const ordered=[{key:'obor',total:90000,participants:3},{key:'theatre_of_blood_hard_mode',total:1,participants:1},{key:'chambers_of_xeric',total:400,participants:3},{key:'nex',total:600,participants:2},{key:'tombs_of_amascut_expert',total:150,participants:2},{key:'theatre_of_blood_hard_mode',total:20,participants:2}].sort(M.relevantOrder);
 assert.deepEqual(ordered.map(b=>b.key),['theatre_of_blood_hard_mode','tombs_of_amascut_expert','nex','chambers_of_xeric','obor','theatre_of_blood_hard_mode']);
