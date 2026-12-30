@@ -78,6 +78,14 @@ function periods(){
  const buttons=M.PERIODS.map(period=>`<button type="button" data-progress-window="${period.days}" aria-pressed="${period.days===days}" aria-controls="progressMetrics xpChart gainCards">${period.label}</button>`).join('');
  $('#progressPeriods').innerHTML=buttons;$('#progressGraphPeriods').innerHTML=buttons;
 }
+function coverageLabel(row){
+ if(days!==1)return row.gain===null?'Insufficient history':date(row.start)+' → '+date(row.end)+(row.corrections?' · after correction':'');
+ if(row.gain!==null)return stamp(row.start)+' → '+stamp(row.end);
+ const prev=row.previousInterval;
+ if(prev)return 'Only one reading in 24h. Outside ranking: +'+number(prev.gain)+' '+unit()+' from '+stamp(prev.start)+' to '+stamp(prev.end);
+ if(row.corrections)return 'Counter reset · awaiting another reading';
+ return row.end===null?'No reading in 24h':'Only one reading · '+stamp(row.end);
+}
 function render(){
  if(!model)return;
  const focus=document.activeElement,windowFocus=focus?.dataset.progressWindow,periodHost=focus?.closest('#progressGraphPeriods')?'#progressGraphPeriods':'#progressPeriods';
@@ -87,12 +95,12 @@ function render(){
  if(!metric){$('#gainCards').innerHTML='';$('#xpChart').innerHTML='';restorePeriod();return}
  const {domain,rows}=compare(metric),known=rows.filter(row=>row.gain!==null),total=known.reduce((sum,row)=>sum+row.gain,0),period=M.PERIODS.find(item=>item.days===days),full=days==='max';
  $('#progressHeading').innerHTML=icon(metric)+`<span>${esc(label())} gained · ${full?'full history':'latest '+period.label}</span>`;
- $('#progressRange').textContent=domain?date(domain.start)+' → '+date(domain.end)+' · UTC':'No saved observations.';
+ $('#progressRange').textContent=domain?(days===1?stamp(domain.start)+' → '+stamp(domain.end):date(domain.start)+' → '+date(domain.end)+' · UTC'):'No saved observations.';
  $('#progressTotal').textContent=known.length?'+'+number(total)+' '+unit():'—';
  $('#progressTotalNote').textContent=known.length?(full?'combined gain across saved history':'combined recent gain')+' · '+known.length+' of '+rows.length+' players with observations':'Insufficient history for this comparison';
  $('#gainCards').innerHTML='<colgroup><col class="progress-rank-col"><col><col class="progress-value-col"></colgroup><thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Player</th><th scope="col">'+unit()+' gained</th></tr></thead><tbody>'+rows.map(row=>{
   const player=U.player(row.key);
-  return `<tr data-progress-player="${esc(row.key)}" data-progress-rank="${row.rank??''}" style="--pc:${player.color}"><td class="progress-rank" title="Rank">${row.rank??'—'}</td><th scope="row"><span class="progress-player-name">${esc(player.name)}</span><span class="progress-observed" title="${row.start===null?'':esc(stamp(row.start)+' → '+stamp(row.end))}">${row.gain===null?'Insufficient history':date(row.start)+' → '+date(row.end)+(row.corrections?' · after correction':'')}</span></th><td class="records-gain ${row.gain>0?'progress-positive':''}"><b>${row.gain===null?'—':'+'+number(row.gain)}</b></td></tr>`;
+  return `<tr data-progress-player="${esc(row.key)}" data-progress-rank="${row.rank??''}" style="--pc:${player.color}"><td class="progress-rank" title="Rank">${row.rank??'—'}</td><th scope="row"><span class="progress-player-name">${esc(player.name)}</span><span class="progress-observed" title="${row.start===null?'':esc(stamp(row.start)+' → '+stamp(row.end))}">${esc(coverageLabel(row))}</span></th><td class="records-gain ${row.gain>0?'progress-positive':''}"><b>${row.gain===null?'—':'+'+number(row.gain)}</b></td></tr>`;
  }).join('')+'</tbody>';
  $('#progressChartTitle').textContent=label()+(full?' · full history':' · recent gains');
  $('#progressAxis').textContent=view==='share'?'Share of '+unit()+' gained':unit()+' gained · zero baseline';

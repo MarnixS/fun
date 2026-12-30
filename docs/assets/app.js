@@ -46,13 +46,15 @@ function ordinal(r){return r===1?'1st':r===2?'2nd':r===3?'3rd':r===4?'4th':r===5
 function rankCell(v,rank,sub=''){return `<td class="${rank?`rank-${rank}`:''}"><b>${esc(v)}</b>${sub?`<small class="cell-sub">${esc(sub)}</small>`:''}${rank?`<span class="rank-chip">${ordinal(rank)}</span>`:''}</td>`}
 function setNotice(msg,kind=''){const n=$('#pageNotice');if(n)n.innerHTML=msg?`<div class="notice ${kind}">${msg}</div>`:''}
 function womLatestAt(profiles=state.profiles){return Math.max(0,...Object.values(profiles||{}).map(p=>+new Date(p?.latestSnapshot?.createdAt||p?.latest_snapshot?.createdAt||0)).filter(Number.isFinite))}
-function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.profiles||{};state.gains=doc.gains||{};state.snapshots=doc.snapshots||doc.history||{};state.achievements=doc.achievements||{};state.womFetchedAt=+(doc.fetchedAt||doc.savedAt||0);state.womSourceLatestAt=+(doc.sourceLatestAt||womLatestAt(state.profiles));state.fullWom=true;return true}
+function applyWomDoc(doc){if(!doc?.profiles)return false;state.profiles=doc.profiles||{};state.gains=doc.gains||{};state.snapshots=doc.snapshots||doc.history||{};state.achievements=doc.achievements||{};state.womFetchedAt=+(doc.fetchedAt||doc.savedAt||0);state.womSourceLatestAt=+(doc.sourceLatestAt||womLatestAt(state.profiles));state.observed=window.UGStatProgress.overview(doc,PLAYERS.map(p=>p.key),document.body.dataset.page==="home"?undefined:[7]);state.fullWom=true;return true}
 async function loadWomSaved(){const doc=await window.UGV21.loadWom();return applyWomDoc(doc)?'saved baseline':'no saved WOM data'}
 async function loadSiteSummarySaved(){
- const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;state.priceSummary=summary.mast?.ge;
- const wom=summary.wom||{};window.UGV21.historicalSources?.(wom);state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
+ const summary=await window.UGV21.loadSiteSummary();state.mastSummary=summary;state.savedMast=summary.mast;state.priceSummary=summary.mast?.ge;
+ const wom=summary.wom||{};state.observed=wom.observed;window.UGV21.historicalSources?.(wom);state.profiles=wom.profiles||{};state.gains=wom.gains||{};state.snapshots=wom.snapshots||{};state.achievements={};state.womFetchedAt=+(wom.fetchedAt||0);state.womSourceLatestAt=+(wom.sourceLatestAt||womLatestAt(state.profiles));
  state.temple=summary.temple||null;state.templeShared=state.temple;
- try{if(localStorage.getItem('ug-temple-version')){const local=await window.UGTempleStore.latest(null);if(local?._browserOverride){state.temple=local;state.fullTemple=true}}}catch{}
+ if(!wom.observed||summary.fullWom)await loadWomSaved();
+ if(summary.fullTemple){state.fullTemple=true;if(!state.temple._browserOverride)state.templeShared=state.temple}
+ if(state.fullWom||state.fullTemple)state.mastSummary=null;
  return summary
 }
 function validTemple(x){if(!x||typeof x!=='object'||x.error||x.errors)return false;const d=x.data??x;return !!(d&&typeof d==='object'&&d.items&&typeof d.items==='object')}
@@ -71,17 +73,10 @@ function normalizeCatalog(){const map=new Map(),raw=state.temple?.catalog||state
 function templeCoverage(){const keys=syncedKeys();return{synced:keys.length,total:5,keys,unsynced:PLAYERS.filter(p=>!keys.includes(p.key)).map(p=>p.name)}}
 function collectionModel(all=false){const catalog=normalizeCatalog(),keys=syncedKeys().filter(k=>all||selectedMemberKeys().has(k)),byPlayer={};for(const p of PLAYERS)byPlayer[p.key]=new Map();for(const k of keys)for(const it of templeItemsFor(k)){const old=byPlayer[k].get(it.id)||{count:0,date:null};old.count=Math.max(old.count,+it.count||0);old.date=it.date||old.date;byPlayer[k].set(it.id,old)}const rows=[];const ids=new Set(catalog.keys());keys.forEach(k=>byPlayer[k].forEach((v,id)=>ids.add(id)));for(const id of ids){const cat=catalog.get(id)||{id,name:`Item ${id}`,categories:new Set()};const counts={},owners={};for(const p of PLAYERS){const rec=byPlayer[p.key].get(id);counts[p.key]=rec?.count||0;owners[p.key]=keys.includes(p.key)?counts[p.key]>0:null}const ownerKeys=keys.filter(k=>owners[k]);rows.push({id,name:cat.name,categories:[...(cat.categories||[])],counts,owners,ownerKeys,ownerCount:ownerKeys.length})}const union=rows.filter(r=>r.ownerCount>0),known=Math.max(catalog.size,...keys.map(k=>+(templePlayers()[k]?.data?.total_collections_available||0)),0);return{rows,keys,byPlayer,union,got:union.length,known:known||rows.length}}
 
-function gainPeriodKey(days){return{7:'week',30:'month',365:'year'}[days]}
 function latestSnapshot(profile){return profile?.latestSnapshot||profile?.latest_snapshot||null}
 function sameSnapshot(a,b){const sameDate=!!(a?.createdAt&&b?.createdAt&&String(a.createdAt)===String(b.createdAt)),sameRealId=Number(a?.id)>0&&Number(b?.id)>0&&String(a.id)===String(b.id);return sameDate||sameRealId}
 
 function snapshotsFor(key){const a=Array.isArray(state.snapshots?.[key])?state.snapshots[key].slice():[],lp=latestSnapshot(state.profiles[key]);if(lp?.createdAt&&!a.some(s=>sameSnapshot(s,lp)))a.push(lp);return a.filter(s=>s?.createdAt&&s?.data).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))}
-function nearestBefore(arr,t){let best=null;for(const s of arr){if(+new Date(s.createdAt)<=t)best=s;else break}return best||arr[0]}
-function derivedGain(key,days){const arr=snapshotsFor(key);if(arr.length<2)return null;const end=arr[arr.length-1],target=+new Date(end.createdAt)-days*864e5,start=nearestBefore(arr,target);if(!start||start===end)return null;const out={skills:{},bosses:{}};const ks=new Set([...Object.keys(start.data?.skills||{}),...Object.keys(end.data?.skills||{})]);for(const k of ks){const a=start.data?.skills?.[k]||{},b=end.data?.skills?.[k]||{};out.skills[k]={experience:{gained:(+b.experience||0)-(+a.experience||0)},level:{gained:(+b.level||0)-(+a.level||0)}}}const bs=new Set([...Object.keys(start.data?.bosses||{}),...Object.keys(end.data?.bosses||{})]);for(const k of bs){const a=Math.max(0,+start.data?.bosses?.[k]?.kills||0),b=Math.max(0,+end.data?.bosses?.[k]?.kills||0);out.bosses[k]={kills:{gained:Math.max(0,b-a)}}}return{data:out,derived:true,start:start.createdAt,end:end.createdAt}}
-function gainNode(key){const pk=gainPeriodKey(state.period),saved=pk?state.gains?.[pk]?.[key]:null;return saved?.data?saved:derivedGain(key,state.period)}
-function gainXp(p){return +(gainNode(p.key)?.data?.skills?.overall?.experience?.gained||0)}
-function gainLevel(p){return +(gainNode(p.key)?.data?.skills?.overall?.level?.gained||0)}
-function topGainSkill(p){const s=gainNode(p.key)?.data?.skills||{};let best=null;for(const [k,v] of Object.entries(s)){if(k==='overall')continue;const x=+v?.experience?.gained||0;if(!best||x>best.x)best={k,x}}return best}
 
 function templeFinished(log){const d=log?.data??log;return Math.max(0,+(d?.total_collections_finished||0))}
 
@@ -140,6 +135,8 @@ async function refreshSharedTemple(){
   const issues=[];if(retained.length)issues.push(`saved data retained for ${retained.map(p=>p.name).join(', ')}`);
   const missing=failed.filter(p=>!validTemple(doc.players?.[p.key]));if(missing.length)issues.push(`no valid saved Collection Log for ${missing.map(p=>p.name).join(', ')}`);
   if(!cached)issues.push('browser storage failed; the shared baseline is safely saved');
+  const lagging=PLAYERS.filter(p=>fresh.includes(p.key)&&!(templeDateMs(doc.players[p.key]?.data?.last_checked)>templeDateMs(old.players?.[p.key]?.data?.last_checked)));
+  if(lagging.length)issues.push('Temple check did not advance for '+lagging.map(p=>p.name+' ('+dateTime(templeDateMs(doc.players[p.key]?.data?.last_checked)||NaN)+')').join(', ')+'. Repeat drops can lag behind');
   const message=`Collection Log updated from Temple for ${fresh.length}/5 members · ${delta} new unique${delta===1?'':'s'} · ${diagnostics.derivedRecentItems||0} recent drops recovered from the full logs · saved for everyone${issues.length?'; '+issues.join('; '):''}.`;
   progress.step('apply',cached?'done':'warning',cached?'Website updated.':'Website updated; browser storage failed, but the shared baseline is saved.');
   progress.finish(failed.length||!cached?'warning':'done',message,`${fresh.length}/5`);return doc;
@@ -163,7 +160,17 @@ function renderCatalogStatus(){
 }
 function updateDataStatus(source='saved'){
  renderCatalogStatus();
- const wom=$('[data-wom-status]');if(wom){const b=$('b',wom),d=$('.dot',wom),at=state.womFetchedAt,latest=state.womSourceLatestAt;b.textContent=at?`${dateTime(at)}`:source;wom.title='Refresh stats via WOM'+(latest?` · newest snapshot: ${dateTime(latest)}`:'');wom.setAttribute('aria-label',`Refresh stats via WOM. ${b.textContent}`);d.classList.toggle('ok',Object.keys(state.profiles).length>0);d.classList.toggle('warn',!Object.keys(state.profiles).length)}const t=$('[data-temple-status]');if(t){const b=$('b',t),d=$('.dot',t),at=state.temple?.fetchedAt||state.temple?.fetched_at;b.textContent=at?`${state.temple?._browserOverride?'browser import · ':''}${dateTime(at)}`:(state.temple?'saved cache':'unavailable');t.setAttribute('aria-label',`Update Collection Log via Temple. ${b.textContent}`);d.classList.toggle('ok',!!state.temple);d.classList.toggle('warn',!state.temple)}}
+ const wom=$('[data-wom-status]');if(wom){const b=$('b',wom),d=$('.dot',wom),at=state.womFetchedAt,latest=state.womSourceLatestAt;b.textContent=at?`${dateTime(at)}`:source;wom.title='Refresh stats via WOM'+(latest?` · newest snapshot: ${dateTime(latest)}`:'');wom.setAttribute('aria-label',`Refresh stats via WOM. ${b.textContent}`);d.classList.toggle('ok',Object.keys(state.profiles).length>0);d.classList.toggle('warn',!Object.keys(state.profiles).length)}const t=$('[data-temple-status]');if(t){const b=$('b',t),d=$('.dot',t),at=state.temple?.fetchedAt||state.temple?.fetched_at;b.textContent=at?`${state.temple?._browserOverride?'browser import · ':''}${dateTime(at)}`:(state.temple?'saved cache':'unavailable');t.setAttribute('aria-label',`Update Collection Log via Temple. ${b.textContent}`);d.classList.toggle('ok',!!state.temple);d.classList.toggle('warn',!state.temple)}
+ for(const [button,label,when] of [
+  [wom,'WOM snapshot',key=>Date.parse(latestSnapshot(state.profiles[key])?.createdAt)],
+  [t,'Temple last checked',key=>templeDateMs(state.temple?.players?.[key]?.data?.last_checked)]
+ ]){
+  if(!button)continue;
+  const details=PLAYERS.map(p=>p.name+' · '+dateTime(when(p.key)||NaN)).join('\n');
+  button.title=label+' by player\n'+details;
+  button.setAttribute('aria-label',button.getAttribute('aria-label')+' '+button.title);
+ }
+}
 function bindCommon(){$$('[data-reload-temple]').forEach(b=>{b.textContent='Restore shared Collection Log';b.title='Replace this browser’s Collection Log with the shared website snapshot. This can undo a newer local refresh or import; it does not fetch Temple.'});$$('[data-refresh-wom]').forEach(b=>b.onclick=()=>directRefreshWom().catch(e=>console.warn('WOM update',e)));$$('[data-refresh-temple]').forEach(b=>b.onclick=directRefreshTemple);$$('[data-reload-temple]').forEach(b=>b.onclick=async()=>{b.disabled=true;const old=b.textContent;b.textContent='Reloading saved data…';try{await loadTempleSaved({discardBrowser:true});await renderPage();setNotice('Shared Collection Log restored. This did not request new data from Temple.')}catch(e){setNotice('Restore failed; your current Collection Log was kept.','warn')}finally{b.disabled=false;b.textContent=old}});$$('[data-period-button]').forEach(b=>b.onclick=async()=>{state.period=+b.dataset.periodButton;$$('[data-period-button]').forEach(x=>x.classList.toggle('active',+x.dataset.periodButton===state.period));$$('[data-period-copy]').forEach(x=>x.textContent=PERIODS[state.period]||`${state.period} days`);updateDataStatus();await renderPage()});$$('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));window.dispatchEvent(new CustomEvent('ug:mode-changed'))})}
 let mastPrices=null;
 async function loadMastPrices(){mastPrices=await window.UGPrices.load();renderPriceFreshness();return mastPrices}
@@ -205,7 +212,7 @@ function renderMastSummary(summary=state.mastSummary){
  $$('[data-mast-level-sub]').forEach(x=>x.textContent=ll?`${dateOnly(ll.date)} · ${ll.player}`:'No saved level history');
  $$('[data-mast-level-icon]').forEach(x=>{if(levelPlayer?.portrait){x.src=levelPlayer.portrait;x.alt=levelPlayer.name;x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
  $$('[data-mast-level-skill-icon]').forEach(x=>{const src=ll?window.UGV21.skillIconUrl?.(ll.metric):'';if(src){x.src=src;x.alt=nice(ll.metric);x.hidden=false;x.onerror=()=>{x.hidden=true}}else{x.hidden=true;x.removeAttribute('src');x.alt=''}});
- const winners=(w.winners||[]).map(row=>({...row,p:playerByKey(row.key)})).filter(x=>x.p),best=Number.isFinite(+w.best)?+w.best:null,label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===PLAYERS.length?'All accounts tied':winners.map(x=>x.p.name).join(' & ');
+ const winners=(w.winners||[]).map(row=>({...row,p:playerByKey(row.key)})).filter(x=>x.p),best=Number.isFinite(w.best)?w.best:null,label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===PLAYERS.length?'All accounts tied':winners.map(x=>x.p.name).join(' & ');
  $$('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
  $$('[data-mast-weekly-avatars]').forEach(x=>{x.hidden=!winners.length||best<=0;x.innerHTML=best>0?winners.map(({p})=>`<img class="mast-player-avatar" src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join(''):''});
  $$('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
@@ -222,7 +229,7 @@ function ensureSixMast(){
  host.innerHTML=`<a class="mast-stat mast-stat-clog" href="collection-log.html"><div class="mast-card-title"><img class="mast-summary-icon" src="img/ui/collection-log.png" alt=""><span>Group Collection Log</span></div><div class="mast-card-body"><b data-mast-log>—</b><small data-mast-log-sub>Across all five accounts</small></div></a><a class="mast-stat mast-stat-value" href="gim.html#value" data-mast-value><div class="mast-card-title"><img class="mast-summary-icon mast-coins-icon" src="img/ui/coins-10000.png" alt=""><span>Total Collection Log Value</span></div><div class="mast-card-body"><b>—</b><small>Loading GE value…</small></div></a><a class="mast-stat mast-stat-xp" href="cumulative-xp.html#cumulativeSummary"><div class="mast-card-title"><img class="mast-summary-icon" src="img/ui/skills.png" alt=""><span>Cumulative XP</span></div><div class="mast-card-body"><b data-mast-xp>—</b><small data-mast-xp-exact>Across all five accounts</small></div></a><div class="mast-stat mast-stat-drop"><a class="mast-card-link" href="chronicle.html" aria-label="Latest item activity in Chronicle"></a><div class="mast-card-title"><img class="mast-player-avatar" data-mast-drop-avatar hidden alt=""><span>Latest item</span></div><div class="mast-card-body"><div class="mast-achievement-row"><img class="mast-summary-icon" data-mast-drop-icon hidden alt=""><b data-mast-drop>—</b></div><small data-mast-drop-sub>Latest item activity</small></div></div><a class="mast-stat mast-stat-level" href="chronicle.html"><div class="mast-card-title"><img class="mast-player-avatar" data-mast-level-icon hidden alt=""><span>Latest gained level</span></div><div class="mast-card-body"><div class="mast-achievement-row"><img class="mast-summary-icon" data-mast-level-skill-icon hidden alt=""><b data-mast-level>—</b></div><small data-mast-level-sub>Latest skill activity</small></div></a><a class="mast-stat mast-stat-weekly" href="progress.html?period=7#gainCards"><div class="mast-card-title"><span class="mast-weekly-avatars" data-mast-weekly-avatars hidden></span><span>Top weekly XP gainer</span></div><div class="mast-card-body"><div class="mast-achievement-row"><img class="mast-summary-icon mast-award-icon" src="img/ui/weekly-xp-award.png" alt=""><b data-mast-weekly-player>—</b></div><strong data-mast-weekly-xp>—</strong><small data-mast-weekly-sub>Last 7 days</small></div></a>`;
 }
 function renderWeeklyLeader(){
- const rows=PLAYERS.map(p=>{const node=state.gains?.week?.[p.key]?.data?state.gains.week[p.key]:derivedGain(p.key,7),xp=node?.data?.skills?.overall?.experience?.gained;return{p,node,xp}}).filter(x=>typeof x.xp==='number'&&Number.isFinite(x.xp)&&x.xp>=0),best=rows.length?Math.max(...rows.map(x=>x.xp)):null,winners=rows.filter(x=>x.xp===best),label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===5?'All accounts tied':winners.map(x=>x.p.name).join(' & '),periods=winners.map(x=>`${x.p.name}: ${dateOnly(x.node.startsAt||x.node.start)} – ${dateOnly(x.node.endsAt||x.node.end)}`);
+ const rows=PLAYERS.map(p=>{const node=state.observed?.[7]?.[p.key];return {p,node,xp:node?.xp}}).filter(x=>Number.isFinite(x.xp)),best=rows.length?Math.max(...rows.map(x=>x.xp)):null,winners=rows.filter(x=>x.xp===best),label=best==null?'Weekly gains unavailable':best===0?'No XP gained':winners.length===5?'All accounts tied':winners.map(x=>x.p.name).join(' & '),periods=winners.map(x=>`${x.p.name}: ${dateOnly(x.node.startsAt||x.node.start)} – ${dateOnly(x.node.endsAt||x.node.end)}`);
  $$('[data-mast-weekly-player]').forEach(x=>{x.textContent=label;x.title=label});
  $$('[data-mast-weekly-avatars]').forEach(x=>{const avatars=best>0?winners.filter(x=>x.p.portrait):[];x.hidden=!avatars.length;x.innerHTML=avatars.map(({p})=>`<img class="mast-player-avatar" src="${esc(p.portrait)}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');$$('img',x).forEach(img=>img.onerror=()=>{img.hidden=true})});
  $$('[data-mast-weekly-xp]').forEach(x=>x.textContent=best==null?'—':`+${fmt(best)} XP`);
@@ -230,7 +237,7 @@ function renderWeeklyLeader(){
 }
 async function renderMastValue(){
  const slots=$$('[data-mast-value]');if(!slots.length)return;
- const saved=state.mastSummary?.mast?.collectionValue;
+ const saved=state.fullTemple?null:state.savedMast?.collectionValue;
  if(saved?.total>0){
   const vals=(saved.byPlayer||[]).map(v=>{const p=playerByKey(v.key);return{...v,name:p?.name||v.key,color:p?.color||'#8b887f'}}).filter(v=>v.value>0),total=+saved.total||vals.reduce((n,v)=>n+(+v.value||0),0);
   let cursor=0;const stops=[];for(const v of vals){const start=cursor,end=cursor+v.value/total*100;stops.push(`${v.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`);cursor=end}
@@ -253,7 +260,7 @@ function latestRecordedLevel(){
  return events[0]
 }
 function renderLatestItem(){
- const saved=state.fullTemple?null:state.mastSummary?.mast?.latestItem;
+ const saved=state.fullTemple?null:state.savedMast?.latestItem;
  const dr=saved?{...saved,itemId:saved.id}:chronicleDropEvents().filter(e=>e.date>0).sort(window.UGHistory.compareEvents)[0],dp=dr?playerByKey(dr.key):null;
  $$('[data-mast-drop]').forEach(x=>x.innerHTML=dr?window.UGV21.itemLink(dr.itemId,dr.repeatDrop&&dr.currentCount>1?`${dr.name} · #${fmt(dr.currentCount)}`:dr.name):'No recent item activity');
  $$('[data-mast-drop-sub]').forEach(x=>x.textContent=dr?`${dateOnly(dr.date)} · ${dr.player||'Group'}`:'No qualifying item events');
@@ -262,7 +269,7 @@ function renderLatestItem(){
 }
 function renderMast(){
  ensureSixMast();
- const summary=state.mastSummary?.mast,gs=summary?.groupLog||collectionModel(true),cov=summary?.groupLog||templeCoverage(),totalXp=summary?.totalXp??PLAYERS.reduce((n,p)=>n+(+overall(p.key).experience||0),0),totalLevel=summary?.totalLevel??PLAYERS.reduce((n,p)=>n+(+overall(p.key).level||0),0);
+ const summary={...(!state.fullTemple&&{groupLog:state.savedMast?.groupLog}),...(!state.fullWom&&{latestLevel:state.savedMast?.latestLevel})},gs=summary?.groupLog||collectionModel(true),cov=summary?.groupLog||templeCoverage(),totalXp=summary?.totalXp??PLAYERS.reduce((n,p)=>n+(+overall(p.key).experience||0),0),totalLevel=summary?.totalLevel??PLAYERS.reduce((n,p)=>n+(+overall(p.key).level||0),0);
  let completed=summary?.groupLog?.completed,totalCategories=summary?.groupLog?.totalCategories;
  if(completed==null||totalCategories==null){const categories=window.UGClogBetaModel?.build?.(state.temple,PLAYERS)?.categories||[],obtained=new Set(gs.union?.map?.(row=>row.id)||[]);completed=categories.filter(category=>category.ids.length&&category.ids.every(id=>obtained.has(id))).length;totalCategories=categories.length}
  $$('[data-mast-log]').forEach(x=>x.textContent=gs.known?`${fmt(gs.got)} / ${fmt(gs.known)}`:'—');
@@ -282,7 +289,15 @@ function renderOverview(){const ps=selectedPlayers(),pc=$('#playerCards'),scope=
  if(scope)scope.textContent=ps.length===PLAYERS.length?'All five members':ps.length+' of '+PLAYERS.length+' members';
  if(pc)pc.innerHTML=ps.map(p=>cardFor(p)).join('');renderStanding();renderGainCards()}
 function renderStanding(){const t=$('#standingTable');if(!t)return;const ps=selectedPlayers(),metrics=[['Total level',p=>+overall(p.key).level||0],['Total XP',p=>+overall(p.key).experience||0],['EHP',p=>currentComputed(p.key,'ehp')],['EHB',p=>currentComputed(p.key,'ehb')],['99s',p=>Object.entries(snapData(p.key)?.skills||{}).filter(([k,v])=>k!=='overall'&&+v.level>=99).length]];let h='<thead><tr><th>Metric</th>'+ps.map(p=>`<th>${p.name}</th>`).join('')+'</tr></thead><tbody>';for(const [label,fn] of metrics){const vals=ps.map(fn),r=rankValues(vals);h+=`<tr><td>${window.UGV21.summaryMetric(label)}</td>${vals.map((v,i)=>rankCell(label.includes('XP')?compact(v):label.includes('E')?fmt1(v):fmt(v),r[i])).join('')}</tr>`}t.innerHTML=h+'</tbody>'}
-function renderGainCards(){const host=$('#gainCards');if(!host)return;const ps=selectedPlayers(),vals=ps.map(gainXp),r=rankValues(vals);host.innerHTML=ps.map((p,i)=>{const top=topGainSkill(p),node=gainNode(p.key);return `<article class="gain-card rank-${r[i]||3}" style="--pc:${p.color}"><div class="name">${p.name}</div><div class="big">+${compact(vals[i])}</div><small>${PERIODS[state.period]} · ${gainLevel(p)>=0?'+':''}${fmt(gainLevel(p))} total levels${node?.derived?' · derived from saved WOM snapshots':''}</small><div class="top">Top skill: ${top?`<button class="metric-link" data-skill="${top.k}" data-recent="1">${nice(top.k)}</button> · +${compact(top.x)}`:'No saved gain data for this window'}</div></article>`}).join('')}
+function renderGainCards(){
+ const host=$('#gainCards');if(!host)return;
+ const ps=selectedPlayers(),cards=state.observed?.[state.period]||{},r=rankValues(ps.map(p=>cards[p.key]?.xp??NaN));
+ host.innerHTML=ps.map((p,i)=>{
+  const {xp,levels,top,start,end}=cards[p.key]||{},known=Number.isFinite(xp);
+  const range=known?dateTime(start)+' → '+dateTime(end):'Insufficient observations in this period';
+  return `<article class="gain-card rank-${r[i]||3}" style="--pc:${p.color}" data-gain-xp="${xp??''}" title="${esc(range)}"><div class="name">${p.name}</div><div class="big">${known?'+'+compact(xp):'—'}</div><small>${PERIODS[state.period]} · ${Number.isFinite(levels)?'+'+fmt(levels)+' total levels':'Levels unavailable'}</small><div class="top">${top?`Top skill: <button class="metric-link" data-skill="${top.k}" data-recent="1">${nice(top.k)}</button> · +${compact(top.x)}`:known?'No skill gains observed':'Insufficient history'}</div></article>`
+ }).join('')
+}
 
 function renderGim(){bindGimTabs();bindRecovery()}
 
@@ -557,7 +572,7 @@ async function init(){
  let summaryReady=false;
  try{await loadSiteSummarySaved();summaryReady=true}catch(e){console.warn('Lightweight site summary unavailable; falling back to full saved data',e)}
  const pg=document.body.dataset.page,loads=[];
- if(pg==='history'||pg==='time'||state.fullTemple)loads.push(loadWomSaved());
+ if(pg==='history'||pg==='time')loads.push(loadWomSaved());
  else if(pg==='chronicle')loads.push(loadWomSaved(),loadTempleSaved());
  if(!summaryReady)loads.push(loadWomSaved(),loadTempleSaved());
  const loaded=await Promise.allSettled(loads);

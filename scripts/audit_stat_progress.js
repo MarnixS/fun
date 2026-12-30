@@ -76,6 +76,17 @@ server.listen(0,'127.0.0.1',async()=>{const doms=[];try{
  assert.equal(result.errors.length,0,result.errors.join('; '));assert(!requests.some(request=>request.method==='POST'||request.url.includes('api.wiseoldman.net')||request.url.includes('/api/temple-collection-log')));
  const linked=await openPage('progress.html?kind=skill&metric=attack&player=dikste&period=7');doms.push(linked.dom);assert.equal(linked.dom.window.document.querySelectorAll('[data-progress-player]').length,1);assert(linked.dom.window.document.querySelector('#progressHeading').textContent.includes('Attack'));
  const weekly=await openPage('progress.html?period=7');doms.push(weekly.dom);assert(weekly.dom.window.document.querySelector('#progressHeading').textContent.includes('Total XP'),'the weekly overview shortcut retains its explicit intent');
+ const daily=await openPage('progress.html?period=1');doms.push(daily.dom);
+ const dw=daily.dom.window,dd=dw.document;
+ const sample=(createdAt,experience)=>({createdAt,data:{skills:{overall:{experience,level:2376}}}});
+ const rollover={profiles:{},snapshots:{lijpste:[sample('2026-12-28T03:23:04Z',709480519),sample('2026-12-29T01:37:15Z',710434432)],dikste:[sample('2026-12-29T23:59:55Z',1)]}};
+ const sendDaily=()=>dw.dispatchEvent(new dw.CustomEvent('ug:data-updated',{detail:{key:dw.UGV21.WKEY,document:structuredClone(rollover)}}));
+ const playerRow=()=>dd.querySelector('[data-progress-player="lijpste"]');
+ sendDaily();await waitFor(()=>playerRow()?.textContent.includes('+953,913 XP'),'previous gain is visible outside the ranking');
+ assert.equal(playerRow().dataset.progressRank,'');assert.equal(dd.querySelector('#progressTotal').textContent,'—');
+ rollover.snapshots.lijpste.push(sample('2026-12-30T00:52:57Z',712470335));sendDaily();
+ await waitFor(()=>playerRow()?.querySelector('b')?.textContent==='+2,035,903','daily gain restored on next reading');
+ assert.equal(playerRow().dataset.progressRank,'1');assert.equal(daily.errors.length,0,daily.errors.join('; '));
  console.log('Stat Progress passed: all stat/boss cards and honest gains, shared header/banner and non-scrolling grid, four families, search/raid aliases/sort, accessible inline comparison, seven synchronized periods including Max, three graphs, focus restoration, filters, shared/legacy URLs, fresh and missing data, and no upstream refresh.');
  doms.forEach(dom=>dom.window.close());server.close();process.exit(0);
 }catch(error){console.error(error);doms.forEach(dom=>dom.window.close());server.close();process.exit(1)}});

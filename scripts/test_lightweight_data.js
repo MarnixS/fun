@@ -26,6 +26,25 @@ for(const key of keys){
  }
  const full=wom.profiles[key].latestSnapshot.data.skills.overall,lite=saved.wom.profiles[key].latestSnapshot.data.skills.overall;assert.equal(lite.experience,full.experience);assert.equal(lite.level,full.level);
 }
+const model=require('../docs/assets/stat-progress-model').build(wom,keys);
+for(const days of [7,30,90,180,365]){
+ for(const row of model.compare('xp','overall',days).rows){
+  const card=saved.wom.observed[days][row.key];
+  assert.deepEqual([card.xp,card.start,card.end],[row.gain,row.start,row.end]);
+  if(card.top)assert.equal(card.top.x,model.compare('xp',card.top.k,days).rows.find(r=>r.key===row.key).gain);
+ }
+}
+for(const key of keys){
+ const counts=new Map();
+ function walk(node){
+  if(!node||typeof node!=='object')return;
+  if(node.id){counts.set(node.id,Math.max(counts.get(node.id)||0,node.count));return}
+  Object.values(node).forEach(walk);
+ }
+ walk(temple.players[key].data.items);
+ const lite=new Map(saved.temple.players[key].data.items.map(item=>[item.id,item.count]));
+ for(const [id,count] of counts)assert.equal(lite.get(id)??0,count,key+' item '+id);
+}
 assert.equal(saved.mast.totalXp,keys.reduce((n,k)=>n+(+wom.profiles[k].latestSnapshot.data.skills.overall.experience||0),0));
 assert.equal(saved.mast.totalLevel,keys.reduce((n,k)=>n+(+wom.profiles[k].latestSnapshot.data.skills.overall.level||0),0));
 assert(saved.temple.catalog&&Object.keys(saved.temple.catalog.items||saved.temple.catalog).length>1000,'item names retained for lightweight goal and chemistry views');

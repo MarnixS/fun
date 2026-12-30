@@ -11,6 +11,16 @@ assert.deepEqual(result.rows.map(r=>[r.key,r.gain,r.rank]),[['a',300,1],['b',300
 assert.equal(result.rows[0].start,time-6*M.DAY,'an older boundary snapshot must not inflate the gain');
 assert.equal(model.compare('xp','overall',7,['b']).domain.end,time,'player selection does not move the time window');
 assert.equal(model.compare('xp','overall',1).rows.find(r=>r.key==='a').gain,null,'one point is not a confirmed zero');
+// Replay the 29–30 December rollover. A different player's update
+// moves the group clock before Lijpste's next reading arrives.
+const reading=(iso,xp)=>({...snap(0,xp),createdAt:iso});
+const rollover={snapshots:{lijpste:[reading('2026-12-28T03:23:04Z',709480519),reading('2026-12-29T01:37:15Z',710434432)],dikste:[reading('2026-12-29T23:59:55Z',1)]}};
+const daily=()=>M.build(rollover,['lijpste','dikste']).compare('xp','overall',1).rows.find(r=>r.key==='lijpste');
+assert.equal(daily().gain,null);assert.equal(daily().previousInterval.gain,953913);assert.equal(daily().rank,null);
+rollover.snapshots.lijpste.push(reading('2026-12-30T00:52:57Z',712470335));
+assert.equal(daily().gain,2035903);assert.equal(daily().previousInterval,null);
+rollover.snapshots.dikste.push(reading('2026-12-30T01:38:00Z',2));
+assert.equal(daily().gain,null);assert.equal(daily().previousInterval.gain,2035903);
 const maximum=model.compare('xp','overall','max');
 assert.deepEqual(maximum.domain,{start:time-8*M.DAY,end:time});
 assert.deepEqual(maximum.rows.map(r=>[r.key,r.gain,r.rank]),[['a',390,1],['b',300,2],['zero',0,3],['missing',null,null]],'Max uses every saved observation and preserves unknowns');

@@ -36,7 +36,15 @@ function build(doc,keys){
    observed=observed.slice(lastReset);
    const first=observed[0],last=observed.at(-1),known=observed.length>=2;
    let maxGap=0;for(let i=1;i<observed.length;i++)maxGap=Math.max(maxGap,observed[i].time-observed[i-1].time);
-   return {key:player,gain:known?last.value-first.value:null,points:observed,start:first?.time??null,end:last?.time??null,span:known?last.time-first.time:0,maxGap,corrections};
+   // A teammate's later sync can push the baseline out of the group day.
+   // Preserve the actual last interval separately, never in the ranking.
+   let previousInterval=null;
+   if(days===1&&!known&&!corrections&&last){
+    const points=history.points(player,kind+':'+key),prior=points.at(-2);
+    if(prior&&prior.time<domain.start&&last.value>=prior.value)
+     previousInterval={start:prior.time,end:last.time,gain:last.value-prior.value};
+   }
+   return {key:player,previousInterval,gain:known?last.value-first.value:null,points:observed,start:first?.time??null,end:last?.time??null,span:known?last.time-first.time:0,maxGap,corrections};
   }).sort((a,b)=>(b.gain===null?-Infinity:b.gain)-(a.gain===null?-Infinity:a.gain)||keys.indexOf(a.key)-keys.indexOf(b.key));
   let rank=null,previous=null;
   rows.forEach((row,i)=>{if(row.gain!==null&&row.gain!==previous)rank=i+1;row.rank=row.gain===null?null:rank;previous=row.gain});
@@ -44,6 +52,21 @@ function build(doc,keys){
  }
  return {metrics,compare,latest};
 }
-const api={DAY,PERIODS,value,snapshots,build};
+// Precompute only what the cards need, using the same endpoints as the chart.
+function overview(doc,keys,windows=[7,30,90,180,365]){
+ const model=build(doc,keys),result={};
+ for(const days of windows){
+  const cards=result[days]={};
+  for(const row of model.compare('xp','overall',days).rows)
+   cards[row.key]={xp:row.gain,start:row.start,end:row.end,levels:null,top:null};
+  for(const row of model.compare('level','overall',days).rows)cards[row.key].levels=row.gain;
+  for(const skill of model.metrics.skills)for(const row of model.compare('xp',skill,days).rows){
+   const card=cards[row.key];
+   if(row.gain>(card.top?.x??0))card.top={k:skill,x:row.gain};
+  }
+ }
+ return result;
+}
+const api={DAY,PERIODS,value,snapshots,build,overview};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.UGStatProgress=api;
 })(typeof window==='object'?window:globalThis);

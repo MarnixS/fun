@@ -26,10 +26,24 @@ function summaryMetric(label){const metric={'Total level':['level','overall'],'T
 function localJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 async function staticJSON(path){const r=await fetch(path,{cache:'no-cache',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}
 let siteSummary=null,summaryRequest=null;
+function currentSummary(doc){
+ const wom=documents.get(WKEY),temple=documents.get(TKEY);
+ const fullWom=!!wom?.profiles&&wom.fetchedAt>=doc.wom.fetchedAt;
+ const fullTemple=!!temple?.players&&(temple._browserOverride||temple.fetchedAt>=doc.temple.fetchedAt);
+ return {...doc,fullWom,fullTemple,wom:fullWom?wom:doc.wom,temple:fullTemple?temple:doc.temple};
+}
 async function loadSiteSummary(){
+ return currentSummary(await deployedSummary());
+}
+async function deployedSummary(){
  if(siteSummary)return siteSummary;
  if(summaryRequest)return summaryRequest;
- summaryRequest=(async()=>{const doc=await staticJSON('data/site-summary.json');if(!doc?.wom?.profiles||!doc?.temple?.players||!doc?.mast)throw new Error('Invalid lightweight site summary');siteSummary=doc;return doc})();
+ summaryRequest=(async()=>{const doc=await staticJSON('data/site-summary.json');if(!doc?.wom?.profiles||!doc?.temple?.players||!doc?.mast)throw new Error('Invalid lightweight site summary');// A sync can finish before the static deployment. Never regress on navigation.
+ try{
+  if(localStorage.getItem(WKEY)||Number(localStorage.getItem('ug-v29-wom-version'))>doc.wom.fetchedAt)await loadWom();
+  if(localStorage.getItem(TKEY)||Number(localStorage.getItem('ug-temple-version'))>doc.temple.fetchedAt)await loadClog();
+ }catch(e){console.warn('Local snapshot unavailable',e)}
+ siteSummary=doc;return doc})();
  try{return await summaryRequest}finally{summaryRequest=null}
 }
 async function loadWomLite(){const doc=(await loadSiteSummary()).wom;historicalSources(doc);return doc}

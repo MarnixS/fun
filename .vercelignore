@@ -4,6 +4,8 @@ docs/*
 !docs/assets
 docs/assets/*
 !docs/assets/wom-store.js
+!docs/assets/xp-records-model.js
+!docs/assets/stat-progress-model.js
 scripts/*
 !scripts/build_site_summary.js
 site

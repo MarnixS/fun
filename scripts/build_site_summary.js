@@ -154,14 +154,15 @@ function buildSummary(wom,temple,prices){
   const latestItem=recent[0]||null;
   const totals=PLAYERS.map(p=>latestSnapshot(wom?.profiles?.[p.key])?.data?.skills?.overall||{});
   const totalXp=totals.reduce((n,x)=>n+(Number(x.experience)||0),0),totalLevel=totals.reduce((n,x)=>n+(Number(x.level)||0),0);
-  const weekRows=PLAYERS.map(p=>{const node=wom?.gains?.week?.[p.key],xp=Number(node?.data?.skills?.overall?.experience?.gained);return{key:p.key,xp:Number.isFinite(xp)?xp:null,start:node?.startsAt??node?.start??null,end:node?.endsAt??node?.end??null}}).filter(x=>x.xp!==null&&x.xp>=0);
+  const observed=require('../docs/assets/stat-progress-model').overview(wom,KEYS);
+  const weekRows=KEYS.map(key=>{const {xp,start,end}=observed[7][key];return {key,xp,start,end}}).filter(x=>x.xp!==null);
   const best=weekRows.length?Math.max(...weekRows.map(x=>x.xp)):null,winners=best===null?[]:weekRows.filter(x=>x.xp===best);
   let sourceLatestAt=0;const priceFetched=Number(prices?.fetchedAt)||0;
   for(const item of Object.values(priceData))for(const side of ['high','low']){const t=Number(item?.[side+'Time']);if(Number(item?.[side])>0&&Number.isFinite(t)&&t>0&&t<=priceFetched/1000)sourceLatestAt=Math.max(sourceLatestAt,t*1000)}
   const generatedAt=Math.max(Number(wom?.fetchedAt)||0,Number(temple?.fetchedAt)||0,Number(prices?.fetchedAt)||0);
   return{
     version:2,generatedAt,
-    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,gains:skillGains(wom?.gains),snapshots:liteSnapshots,coxHistory,historicalSources},
+    wom:{source:wom?.source||'Wise Old Man',fetchedAt:Number(wom?.fetchedAt)||0,sourceLatestAt:Number(wom?.sourceLatestAt)||0,profiles,observed,gains:skillGains(wom?.gains),snapshots:liteSnapshots,coxHistory,historicalSources},
     temple:{source:temple?.source||'Collection Log via TempleOSRS',fetchedAt:Number(temple?.fetchedAt)||0,catalogSyncedAt:Number(temple?.catalogSyncedAt)||0,players:litePlayers,catalog:temple?.catalog||{},membersWithClog:synced.length,groupSize:5},
     mast:{
       groupLog:{got:obtained.size,known,completed,totalCategories:categories.length,synced:synced.length,unsynced:PLAYERS.filter(p=>!synced.includes(p.key)).map(p=>p.name)},
